@@ -9,19 +9,34 @@ import '../design/theme.dart';
 import '../design/two_screens.dart';
 import '../net/pc_connection.dart';
 import '../net/pc_store.dart';
+import '../services/subscription_service.dart';
 import 'display_screen.dart';
+import 'qr_scan_screen.dart';
 
 typedef Link = Future<(PcConnection, SavedPc)> Function(void Function(String code) onCode);
 
 /// Connecting, comparing the pairing number, and explaining a failure.
 class LinkScreen extends StatefulWidget {
-  const LinkScreen({super.key, required this.settings, required this.name, required this.link, required this.store});
+  const LinkScreen({
+    super.key,
+    required this.settings,
+    required this.name,
+    required this.link,
+    required this.store,
+    this.subs,
+  });
 
-  LinkScreen.saved({Key? key, required AppSettings settings, required PcStore store, required SavedPc pc})
-      : this(
+  LinkScreen.saved({
+    Key? key,
+    required AppSettings settings,
+    required PcStore store,
+    required SavedPc pc,
+    SubscriptionService? subs,
+  }) : this(
           key: key,
           settings: settings,
           store: store,
+          subs: subs,
           name: pc.name,
           link: (_) async => (await PcConnection.connect(pc, await store.deviceId()), pc),
         );
@@ -33,10 +48,12 @@ class LinkScreen extends StatefulWidget {
     required String name,
     required String host,
     required int port,
+    SubscriptionService? subs,
   }) : this(
           key: key,
           settings: settings,
           store: store,
+          subs: subs,
           name: name,
           link: (onCode) async => PcConnection.pairWithCode(
             host: host,
@@ -47,8 +64,31 @@ class LinkScreen extends StatefulWidget {
           ),
         );
 
+  LinkScreen.pairQr({
+    Key? key,
+    required AppSettings settings,
+    required PcStore store,
+    required QrPairingPayload payload,
+    SubscriptionService? subs,
+  }) : this(
+          key: key,
+          settings: settings,
+          store: store,
+          subs: subs,
+          name: payload.host,
+          link: (_) async => PcConnection.pairWithQr(
+            host: payload.host,
+            port: payload.port,
+            fingerprint: payload.fingerprint,
+            secret: payload.secret,
+            deviceId: await store.deviceId(),
+            deviceName: await deviceName(),
+          ),
+        );
+
   final AppSettings settings;
   final PcStore store;
+  final SubscriptionService? subs;
   final String name;
   final Link link;
 
@@ -110,8 +150,8 @@ class _LinkScreenState extends State<LinkScreen> with SingleTickerProviderStateM
       HapticFeedback.lightImpact();
       await Navigator.of(context).pushReplacement(PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 350),
-        pageBuilder: (_, _, _) =>
-            DisplayScreen(connection: c, pc: pc, store: widget.store, settings: widget.settings),
+        pageBuilder: (_, _, _) => DisplayScreen(
+            connection: c, pc: pc, store: widget.store, settings: widget.settings, subs: widget.subs),
         transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
       ));
     } on ConnectionFailure catch (e) {

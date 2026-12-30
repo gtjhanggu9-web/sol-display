@@ -32,6 +32,10 @@
       <Setter Property="Background" Value="#FFB238"/>
       <Setter Property="Foreground" Value="#2B1A00"/>
     </Style>
+    <Style x:Key="GhostLight" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="#22F4FAFA"/>
+      <Setter Property="Foreground" Value="#F4FAFA"/>
+    </Style>
     <Style x:Key="Plain" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Padding" Value="10,8"/>
@@ -113,9 +117,16 @@
       </Setter>
     </Style>
     <Style x:Key="Heading" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="20"/>
+      <Setter Property="FontSize" Value="19"/>
       <Setter Property="FontWeight" Value="Bold"/>
-      <Setter Property="Margin" Value="0,34,0,12"/>
+      <Setter Property="Margin" Value="0,20,0,10"/>
+    </Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="Foreground" Value="#0B2229"/>
+      <Setter Property="Background" Value="#EEF3F3"/>
+      <Setter Property="BorderBrush" Value="#B9C9CC"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FontSize" Value="13"/>
     </Style>
     <Style x:Key="Quiet" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
@@ -123,7 +134,7 @@
       <Setter Property="LineHeight" Value="21"/>
     </Style>
   </Grid.Resources>
-  <Grid.ColumnDefinitions><ColumnDefinition Width="380"/><ColumnDefinition/></Grid.ColumnDefinitions>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="388"/><ColumnDefinition/></Grid.ColumnDefinitions>
 
   <Grid ClipToBounds="True">
     <Grid.Background>
@@ -139,37 +150,70 @@
         <TextBlock Text="Sol Display" FontSize="17" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"/>
       </StackPanel>
       <StackPanel DockPanel.Dock="Bottom">
-        <TextBlock Text="휴대폰 앱에 입력할 주소" Foreground="#A9C8CE" FontSize="15"/>
-        <TextBlock x:Name="Address" FontSize="38" FontWeight="Bold" Margin="0,2,0,14" TextWrapping="Wrap"/>
-        <Button x:Name="Copy" Style="{StaticResource Primary}" Padding="18,13" FontSize="15" Content="주소 복사"/>
-        <TextBlock Foreground="#A9C8CE" TextWrapping="Wrap" LineHeight="21" Margin="0,16,0,0"
+        <TextBlock x:Name="AddrLabel" Text="휴대폰 앱에 입력할 주소" Foreground="#A9C8CE" FontSize="14"/>
+        <TextBlock x:Name="Address" FontSize="34" FontWeight="Bold" Margin="0,2,0,12" TextWrapping="Wrap"/>
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <Button x:Name="Copy" Grid.Column="0" Style="{StaticResource Primary}" Padding="14,12" FontSize="14" Content="주소 복사"/>
+          <Button x:Name="QrToggle" Grid.Column="2" Style="{StaticResource GhostLight}" Padding="14,12" FontSize="14" Content="QR 코드로 연결"/>
+        </Grid>
+        <TextBlock x:Name="LeftNote" Foreground="#A9C8CE" TextWrapping="Wrap" LineHeight="20" FontSize="13" Margin="0,14,0,0"
                    Text="휴대폰과 PC를 같은 Wi-Fi에 연결하면 앱에서 이 PC를 자동으로 찾습니다. 새 기기는 여기에서 허용해야만 연결됩니다."/>
-        <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+        <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
           <Ellipse x:Name="StatusDot" Width="10" Height="10" Margin="0,1,10,0" VerticalAlignment="Center"/>
-          <TextBlock x:Name="Status" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="290"/>
+          <TextBlock x:Name="Status" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="296"/>
         </StackPanel>
       </StackPanel>
-      <!-- Larger than the panel on purpose: the desktop runs off the edge, as in the phone app. -->
-      <Canvas Width="316" Height="236" VerticalAlignment="Center">
-        <Image x:Name="Picture" Width="430" Canvas.Left="-114" Canvas.Top="10" RenderOptions.BitmapScalingMode="HighQuality"/>
-      </Canvas>
+      <Grid VerticalAlignment="Center">
+        <Canvas x:Name="HeroPicture" Width="324" Height="228" VerticalAlignment="Center">
+          <Image x:Name="Picture" Width="430" Canvas.Left="-106" Canvas.Top="8" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Canvas>
+        <Border x:Name="QrPanel" Visibility="Collapsed" Background="#F4FAFA" CornerRadius="18" Padding="18" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <StackPanel HorizontalAlignment="Center">
+            <Image x:Name="QrImage" Width="184" Height="184" RenderOptions.BitmapScalingMode="NearestNeighbor" HorizontalAlignment="Center"/>
+            <TextBlock x:Name="QrHint" Foreground="#0B2229" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="220" Margin="0,10,0,6"/>
+            <Button x:Name="QrRefresh" Padding="14,6" FontSize="12" HorizontalAlignment="Center" Content="새 QR 코드"/>
+          </StackPanel>
+        </Border>
+      </Grid>
     </DockPanel>
   </Grid>
 
   <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="40,0,36,36" MaxWidth="620">
-      <TextBlock Text="휴대폰으로 보낼 화면" Style="{StaticResource Heading}"/>
+      <TextBlock x:Name="SecDisplay" Text="휴대폰으로 보낼 화면" Style="{StaticResource Heading}"/>
       <Border Background="{DynamicResource Surface}" CornerRadius="16" Padding="0,18">
         <Canvas x:Name="Displays" Width="500" Height="150"/>
       </Border>
       <DockPanel Margin="0,14,0,0">
-        <Button x:Name="Extend" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="20,0,0,0" Content="확장 화면 추가"/>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+          <Button x:Name="InstallDriver" Margin="0,0,8,0" Content="가상 모니터 드라이버 설치" Visibility="Collapsed"/>
+          <Button x:Name="Extend" Content="확장 화면 추가"/>
+        </StackPanel>
         <TextBlock x:Name="ExtendNote" Style="{StaticResource Quiet}" VerticalAlignment="Center"/>
       </DockPanel>
-      <TextBlock Text="승인한 기기" Style="{StaticResource Heading}"/>
+      <DockPanel x:Name="ResolutionRow" Margin="0,14,0,0" Visibility="Collapsed">
+        <ComboBox x:Name="ResolutionBox" DockPanel.Dock="Right" Width="190" Padding="10,6" VerticalAlignment="Center"/>
+        <TextBlock x:Name="ResLabel" Text="확장 화면 해상도" VerticalAlignment="Center" FontWeight="SemiBold"/>
+      </DockPanel>
+
+      <TextBlock x:Name="SecDevices" Text="승인한 기기" Style="{StaticResource Heading}"/>
       <StackPanel x:Name="Devices"/>
-      <TextBlock Text="설정" Style="{StaticResource Heading}"/>
-      <CheckBox x:Name="AutoStart" Content="Windows를 시작할 때 자동 실행"/>
+
+      <TextBlock x:Name="SecSettings" Text="설정" Style="{StaticResource Heading}"/>
+      <CheckBox x:Name="AutoStart" Content="Windows를 시작할 때 자동 실행" Margin="0,0,0,14"/>
+      <DockPanel Margin="0,0,0,18">
+        <ComboBox x:Name="LangBox" DockPanel.Dock="Right" Width="190" Padding="10,6" VerticalAlignment="Center"/>
+        <TextBlock x:Name="LangLabel" Text="언어" VerticalAlignment="Center"/>
+      </DockPanel>
+
+      <TextBlock x:Name="DiagLabel" Text="상태 및 진단" FontSize="15" FontWeight="SemiBold" Margin="0,6,0,8"/>
+      <Border Background="{DynamicResource Surface}" CornerRadius="12" Padding="16,12">
+        <StackPanel>
+          <TextBlock x:Name="DriverDiag" Style="{StaticResource Quiet}" FontSize="13"/>
+          <TextBlock x:Name="EventDiag" Style="{StaticResource Quiet}" FontSize="12" Margin="0,4,0,0"/>
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </Grid>

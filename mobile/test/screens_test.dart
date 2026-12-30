@@ -15,8 +15,12 @@ import 'package:sol_display/screens/add_pc_screen.dart';
 import 'package:sol_display/screens/display_screen.dart';
 import 'package:sol_display/screens/home_screen.dart';
 import 'package:sol_display/screens/link_screen.dart';
+import 'package:sol_display/screens/qr_scan_screen.dart';
 import 'package:sol_display/screens/settings_screen.dart';
+import 'package:sol_display/screens/subscription_screen.dart';
 import 'package:sol_display/screens/welcome_screen.dart';
+import 'package:sol_display/services/firebase_service.dart';
+import 'package:sol_display/services/subscription_service.dart';
 import 'package:sol_display/strings.dart';
 
 /// Checks behaviour and overflow on every size, and writes the real screens to SOL_SHOTS when it is set.
@@ -49,6 +53,8 @@ class FakeConnection implements PcConnection {
   @override
   void Function(int, int)? onVideoSize;
   @override
+  void Function(List<({int w, int h, int fps})>)? onDisplayModes;
+  @override
   void Function(int)? onLatency;
   @override
   bool inputAllowed = true;
@@ -66,7 +72,7 @@ class FakeConnection implements PcConnection {
 }
 
 SavedPc pc(String name, int n) =>
-    SavedPc(name: name, host: '192.168.0.$n', port: 47820, fingerprint: '$n', token: 'x');
+    SavedPc(name: name, host: '192.0.2.$n', port: 47820, fingerprint: '$n', token: 'x');
 
 const sizes = {
   'phone': Size(412, 846),
@@ -156,7 +162,7 @@ void main() {
               AddPcScreen(
                   settings: settings,
                   store: MemoryStore(),
-                  search: () => Stream.fromIterable([const FoundPc('거실 PC', '192.168.0.10', 47820)])));
+                  search: () => Stream.fromIterable([const FoundPc('거실 PC', '192.0.2.10', 47820)])));
           await page(
               'code',
               LinkScreen(
@@ -334,10 +340,109 @@ void main() {
   });
 
   test('addresses', () {
-    expect(parseAddress(' 192.168.0.10 '), ('192.168.0.10', 47820));
+    expect(parseAddress(' 192.0.2.10 '), ('192.0.2.10', 47820));
     expect(parseAddress('my-pc.local:5000'), ('my-pc.local', 5000));
     for (final bad in ['', '192.168.0', '192.168.0.999', 'a b', 'pc:99999', 'pc:0', 'http://pc']) {
       expect(parseAddress(bad), isNull, reason: bad);
     }
+  });
+
+  test('QR pairing URI parser validates host, port, fingerprint and secret', () {
+    final fp = 'a' * 64;
+    const secretB64 = 'AAAAAAAAAAAAAAAAAAAAAA'; // 16 zero bytes base64url
+    final ok = parseQrPayload('soldisplay://pair?h=192.0.2.10&p=47820&f=$fp&s=$secretB64');
+    expect(ok, isNotNull);
+    expect(ok!.host, '192.0.2.10');
+    expect(ok.port, 47820);
+    expect(ok.fingerprint, fp);
+    expect(ok.secret.length, 16);
+    expect(parseQrPayload('https://example.com'), isNull);
+    expect(parseQrPayload('soldisplay://pair?h=192.0.2.10&p=0&f=$fp&s=$secretB64'), isNull);
+    expect(parseQrPayload('soldisplay://pair?h=192.0.2.10&p=47820&f=short&s=$secretB64'), isNull);
+    expect(parseQrPayload('soldisplay://pair?h=192.0.2.10&p=47820&f=$fp&s=AQID'), isNull);
+  });
+
+  test('Firebase force-update semver comparison', () {
+    expect(FirebaseService.isVersionLower('1.0.0', '1.0.1'), isTrue);
+    expect(FirebaseService.isVersionLower('1.0.0', '1.0.0'), isFalse);
+    expect(FirebaseService.isVersionLower('1.2.0', '1.1.9'), isFalse);
+    expect(FirebaseService.isVersionLower('0.9.5+3', '1.0.0'), isTrue);
+  });
+
+  test('Free vs Premium gates and remote promo verification (PBKDF2 + revocation)', () async {
+    final subs = SubscriptionService();
+    // Free tier caps: extended monitor free, max 720p30, basic touch only, 1 device.
+    expect(subs.isPremium, isFalse);
+    expect(subs.maxWidth, 1280);
+    expect(subs.maxHeight, 720);
+    expect(subs.maxFps, 30);
+    expect(subs.allowTrackpad, isFalse);
+    expect(subs.allowKeyboard, isFalse);
+    expect(subs.allowMultiDevice, isFalse);
+
+    // Synthetic unit-test-only promo code (never a real production code).
+    const salt = 'unit-test-salt-hex-0123456789abcdef';
+    final expected = SubscriptionService.derivePromoVerifier('synthetic-test-code', salt, iterations: 1000);
+    final cfg = PromoRemoteConfig(
+      enabled: true,
+      salt: salt,
+      expectedHashHex: expected,
+      iterations: 1000,
+      revokedBeforeUnix: 0,
+    );
+
+    // Disabled config rejects even valid code.
+    final disabledErr = await subs.redeemPromoCode(
+      'synthetic-test-code',
+      overrideConfig: PromoRemoteConfig(
+        enabled: false,
+        salt: salt,
+        expectedHashHex: expected,
+        iterations: 1000,
+        revokedBeforeUnix: 0,
+      ),
+    );
+    expect(disabledErr, 'promo_disabled');
+    expect(subs.isPremium, isFalse);
+
+    // Wrong code rejected.
+    expect(await subs.redeemPromoCode('wrong-code', overrideConfig: cfg), 'promo_invalid');
+    expect(subs.isPremium, isFalse);
+
+    // Valid remote code unlocks all Premium features & ad removal.
+    expect(await subs.redeemPromoCode('  SYNTHETIC-TEST-CODE ', overrideConfig: cfg), isNull);
+    expect(subs.isPremium, isTrue);
+    expect(subs.isPromoActive, isTrue);
+    expect(subs.isAdFree, isTrue);
+    expect(subs.maxHeight, 2160);
+    expect(subs.maxFps, 60);
+    expect(subs.allowTrackpad, isTrue);
+    expect(subs.allowKeyboard, isTrue);
+    expect(subs.allowMultiDevice, isTrue);
+
+    // Clear / deactivate restores Free tier cleanly.
+    await subs.clearPromo();
+    expect(subs.isPremium, isFalse);
+    expect(subs.isAdFree, isFalse);
+  });
+
+  testWidgets('Arabic RTL and SubscriptionScreen render without overflow', (t) async {
+    final settings = TestSettings()..language = 'ar';
+    expect(settings.strings.isRtl, isTrue);
+    final subs = SubscriptionService();
+    for (final w in [
+      WelcomeScreen(settings: settings),
+      HomeScreen(settings: settings, store: MemoryStore(pcs), subs: subs),
+      SettingsScreen(settings: settings, subs: subs),
+      SubscriptionScreen(settings: settings, subs: subs),
+    ]) {
+      await show(t, Directionality(textDirection: TextDirection.rtl, child: w), sizes['phone']!, Brightness.dark);
+      expect(t.takeException(), isNull, reason: '$w');
+      await t.pumpWidget(const SizedBox());
+    }
+    final koSettings = TestSettings()..language = 'ko';
+    await show(t, SubscriptionScreen(settings: koSettings, subs: subs), sizes['phone']!, Brightness.dark);
+    await shot(t, 'ko-dark-phone-subscription');
+    await t.pumpWidget(const SizedBox());
   });
 }

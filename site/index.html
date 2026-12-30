@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sol Display — Windows PC Download</title>
+<meta name="description" content="Turn your smartphone or tablet into a second Windows PC monitor over encrypted Wi-Fi.">
+<link rel="icon" type="image/png" href="assets/icon-512.png">
+<style>
+:root{--bg:#ffffff;--surface:#f1f5f5;--ink:#0b2229;--muted:#51666c;--border:#dce5e6;--accent:#0f6275;--sun:#ffb238;--on-sun:#2b1a00;--lake1:#17586a;--lake2:#0c3b47;--lake3:#07262f}
+@media(prefers-color-scheme:dark){:root{--bg:#0a1519;--surface:#101e23;--ink:#eaf2f3;--muted:#9db2b7;--border:#22373e;--accent:#ffb238}}
+*{box-sizing:border-box;margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Yu Gothic UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;word-break:keep-all;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(7,38,47,.88);color:#f4fafa;border-bottom:1px solid rgba(255,255,255,.08)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:66px;gap:16px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:18px;color:#f4fafa}
+.brand img{width:34px;height:34px;border-radius:9px}
+.nav-right{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.nav-right a{color:#c9e1e6;font-size:14px;font-weight:500}
+select#lang{background:rgba(255,255,255,.12);color:#f4fafa;border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:7px 11px;font-size:13px;cursor:pointer}
+select#lang option{color:#0b2229;background:#fff}
+.hero{background:linear-gradient(180deg,var(--lake1),var(--lake2) 56%,var(--lake3));color:#f4fafa;padding:72px 0 80px;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:48px;align-items:center}
+@media(max-width:860px){.hero-grid{grid-template-columns:1fr;text-align:center}}
+.pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,178,56,.18);color:var(--sun);border:1px solid rgba(255,178,56,.35);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;margin-bottom:20px}
+h1{font-size:clamp(30px,4.1vw,44px);line-height:1.18;letter-spacing:-1.2px;font-weight:800;margin-bottom:18px}
+.lead{font-size:18px;color:#c7dfe4;margin-bottom:28px;max-width:540px}
+@media(max-width:860px){.lead{margin-inline:auto}}
+.cta-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+@media(max-width:860px){.cta-row{justify-content:center}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:15px 26px;border-radius:14px;font-weight:700;font-size:16px;border:none;cursor:pointer;transition:transform .12s,opacity .12s}
+.btn:hover{opacity:.92;text-decoration:none;transform:translateY(-1px)}
+.btn-primary{background:var(--sun);color:var(--on-sun);box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.btn-ghost{background:rgba(255,255,255,.12);color:#f4fafa;border:1px solid rgba(255,255,255,.22)}
+.meta{margin-top:18px;font-size:13px;color:#a9c8ce}
+.sha{margin-top:12px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#d8ecee;word-break:break-all;display:inline-block;max-width:100%}
+.hero-art img{width:100%;max-width:500px;display:block;margin:0 auto;filter:drop-shadow(0 30px 60px rgba(0,0,0,.45))}
+section{padding:72px 0;border-bottom:1px solid var(--border)}
+h2{font-size:30px;letter-spacing:-.7px;margin-bottom:12px}
+.sub{color:var(--muted);font-size:16px;margin-bottom:36px;max-width:660px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+@media(max-width:820px){.cards{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:26px}
+.card .num{display:inline-flex;width:34px;height:34px;border-radius:10px;background:var(--sun);color:var(--on-sun);font-weight:800;align-items:center;justify-content:center;margin-bottom:14px}
+.card h3{font-size:18px;margin-bottom:8px}
+.card p{color:var(--muted);font-size:15px}
+.faq{display:grid;gap:14px}
+details{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px 22px}
+summary{font-weight:700;cursor:pointer;font-size:16px}
+details p{margin-top:10px;color:var(--muted);font-size:15px}
+.changelog{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px}
+.changelog ul{margin:12px 0 0 20px;color:var(--muted)}
+footer{padding:44px 0;color:var(--muted);font-size:14px}
+.foot-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;align-items:center}
+.foot-links{display:flex;gap:20px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html"><img src="assets/icon-512.png" alt="Sol Display"><span>Sol Display</span></a>
+    <div class="nav-right">
+      <a href="#install" id="navInstall">설치 방법</a>
+      <a href="#troubleshoot" id="navFaq">문제 해결</a>
+      <a href="support.html" id="navSupport">고객지원</a>
+      <select id="lang" aria-label="Language"></select>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" style="border:none">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="pill" id="badge">Windows 10 · 11 (64-bit) · 무료</div>
+        <h1 id="heroTitle">휴대폰을 Windows PC의<br>두 번째 모니터로</h1>
+        <p class="lead" id="heroBody">Android 스마트폰, iPhone, 태블릿, iPad를 같은 Wi-Fi에서 암호화된 저지연 보조 모니터로 연결하세요. PC 프로그램은 완전 무료입니다.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" id="dlBtn" href="https://github.com/solstudio-apps/sol-display/releases/latest/download/SolDisplaySetup.exe">Windows용 다운로드 (v1.0.0)</a>
+          <a class="btn btn-ghost" href="#install" id="guideBtn">설치 안내 보기</a>
+        </div>
+        <div class="meta" id="reqMeta">지원 환경: Windows 10 (22H2) / Windows 11 64비트 · SignPath 정식 서명 가상 디스플레이 드라이버(MIT, v24.12.24) 포함</div>
+        <div class="sha">SHA-256: <span id="shaValue">a97c50c7a16e12e621ebfcadc6a7e64713c3b73f98d4b9566318613073439d1c</span></div>
+      </div>
+      <div class="hero-art">
+        <img src="assets/two-screens.png" alt="Sol Display monitor and phone">
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2 id="howTitle">3단계로 바로 시작하세요</h2>
+      <p class="sub" id="howSub">별도의 유료 계정이나 클라우드 서버 없이, 내 Wi-Fi 네트워크 안에서 암호화되어 직접 연결됩니다.</p>
+      <div class="cards">
+        <div class="card"><div class="num">1</div><h3 id="s1t">Windows 프로그램 설치</h3><p id="s1b">SolDisplaySetup.exe를 실행합니다. Windows 보안 설정을 변경하지 않고 SignPath 정식 서명 가상 디스플레이 드라이버를 설치합니다.</p></div>
+        <div class="card"><div class="num">2</div><h3 id="s2t">QR 코드 또는 자동 검색</h3><p id="s2b">PC와 휴대폰을 같은 Wi-Fi에 연결한 뒤 Sol Display 앱에서 QR 코드를 스캔하거나 자동으로 검색된 PC를 선택합니다.</p></div>
+        <div class="card"><div class="num">3</div><h3 id="s3t">PC에서 허용하고 화면 확장</h3><p id="s3b">PC 승인 창에서 허용을 누르면 연결이 완료됩니다. Windows 디스플레이 설정에서 창을 확장 화면으로 끌어다 놓으세요.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="troubleshoot">
+    <div class="wrap">
+      <h2 id="faqTitle">자주 묻는 질문 및 문제 해결</h2>
+      <p class="sub" id="faqSub">연결이나 가상 모니터 설정 중 문제가 생겼을 때 확인해 보세요.</p>
+      <div class="faq">
+        <details open><summary id="q1">PC가 모바일 앱에서 자동으로 검색되지 않습니다.</summary><p id="a1">PC와 휴대폰이 같은 Wi-Fi(동일 대역)에 연결되어 있는지 확인하고, Windows 방화벽에서 Sol Display의 개인 네트워크(TCP 47820, UDP 47821) 통신을 허용해 주세요. PC 프로그램 왼쪽의 QR 코드 스캔이나 IP 직접 입력도 사용할 수 있습니다.</p></details>
+        <details><summary id="q2">확장 모니터가 나타나지 않습니다.</summary><p id="a2">Sol Display PC 프로그램의 [가상 모니터 드라이버 설치] 버튼을 눌러 SignPath 정식 서명 드라이버(MttVDD v24.12.24, MIT)를 설치하세요. Windows 10 22H2 및 Windows 11에서 테스트 서명 모드나 보안 해제 없이 동작합니다. 아날로그 출력이 있는 PC에서는 드라이버 없는 확장 화면 추가도 지원합니다.</p></details>
+        <details><summary id="q3">화면 데이터나 키보드 입력이 외부 서버로 전송되나요?</summary><p id="a3">아니요. 모든 화면 영상과 입력은 PC와 모바일 기기 사이에서 TLS 1.2 인증서 고정 암호화로 직접 전송되며, Sol Studio 서버나 외부로 전송되지 않습니다.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section id="changelog">
+    <div class="wrap">
+      <h2 id="clTitle">변경 내역</h2>
+      <div class="changelog">
+        <strong>v1.0.0 (2026-12-30)</strong>
+        <ul>
+          <li id="cl1">Windows 10/11 64비트용 Sol Display 호스트 및 설치 프로그램 출시</li>
+          <li id="cl2">SignPath 정식 서명 가상 디스플레이 드라이버(MttVDD v24.12.24, MIT) 통합 및 실제 확장 모니터 자동 검증</li>
+          <li id="cl3">QR 코드 1회용 보안 페어링, 자동 PC 검색, TLS 1.2 인증서 고정, 20개 언어 및 아랍어 RTL 지원</li>
+          <li id="cl4">직접 터치, 터치패드, 모바일 키보드, PC 단축키, 해상도/화질 조절 및 자동 재연결</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <div>© 2026 Sol Studio · Sol Display</div>
+    <div class="foot-links">
+      <a href="privacy.html" id="fPriv">개인정보처리방침</a>
+      <a href="terms.html" id="fTerms">이용약관</a>
+      <a href="support.html" id="fSupp">고객지원</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+const LANGS = [
+  ["ko","한국어"],["en","English"],["ja","日本語"],["zh_CN","简体中文"],["zh_TW","繁體中文"],
+  ["de","Deutsch"],["fr","Français"],["es","Español"],["it","Italiano"],["pt","Português"],
+  ["nl","Nederlands"],["pl","Polski"],["ru","Русский"],["vi","Tiếng Việt"],["th","ไทย"],
+  ["id","Bahasa Indonesia"],["ms","Bahasa Melayu"],["hi","हिन्दी"],["ar","العربية"],["tr","Türkçe"]
+];
+const I18N = {
+  ko: {navInstall:"설치 방법",navFaq:"문제 해결",navSupport:"고객지원",badge:"Windows 10 · 11 (64-bit) · 무료",heroTitle:"휴대폰을 <span style='white-space:nowrap'>Windows PC의</span><br>두 번째 모니터로",heroBody:"Android 스마트폰, iPhone, 태블릿, iPad를 같은 Wi-Fi에서 암호화된 저지연 보조 모니터로 연결하세요. PC 프로그램은 완전 무료입니다.",dlBtn:"Windows용 다운로드 (v1.0.0)",guideBtn:"설치 안내 보기",howTitle:"3단계로 바로 시작하세요",faqTitle:"자주 묻는 질문 및 문제 해결",clTitle:"변경 내역",fPriv:"개인정보처리방침",fTerms:"이용약관",fSupp:"고객지원"},
+  en: {navInstall:"Install",navFaq:"Troubleshooting",navSupport:"Support",badge:"Windows 10 · 11 (64-bit) · Free",heroTitle:"Turn your phone into<br>a second Windows monitor",heroBody:"Connect your Android phone, iPhone, tablet, or iPad over encrypted local Wi-Fi. The Windows host program is completely free.",dlBtn:"Download for Windows (v1.0.0)",guideBtn:"Install guide",howTitle:"Get started in 3 steps",faqTitle:"FAQ & Troubleshooting",clTitle:"Changelog",fPriv:"Privacy Policy",fTerms:"Terms of Use",fSupp:"Support"},
+  ja: {navInstall:"インストール",navFaq:"トラブル解決",navSupport:"サポート",badge:"Windows 10 · 11 (64-bit) · 無料",heroTitle:"スマホをWindows PCの<br>2台目のモニターに",heroBody:"同じWi-Fiで暗号化された低遅延サブモニターとして利用できます。Windowsプログラムは完全無料です。",dlBtn:"Windows版をダウンロード (v1.0.0)",guideBtn:"手順を見る",howTitle:"3ステップで開始",faqTitle:"よくある質問と解決方法",clTitle:"更新履歴",fPriv:"プライバシーポリシー",fTerms:"利用規約",fSupp:"サポート"},
+  zh_CN: {navInstall:"安装指南",navFaq:"常见问题",navSupport:"支持",badge:"Windows 10 · 11 (64位) · 免费",heroTitle:"把手机变成 Windows<br>电脑的第二块显示器",heroBody:"在同一 Wi-Fi 下加密直连 Android、iPhone 与平板电脑。Windows 电脑端完全免费。",dlBtn:"下载 Windows 版 (v1.0.0)",guideBtn:"查看安装指南",howTitle:"三步快速开始",faqTitle:"常见问题与排错",clTitle:"更新日志",fPriv:"隐私政策",fTerms:"使用条款",fSupp:"客户支持"},
+  zh_TW: {navInstall:"安裝指南",navFaq:"疑難排解",navSupport:"支援",badge:"Windows 10 · 11 (64位元) · 免費",heroTitle:"將手機化作 Windows<br>電腦的第二個螢幕",heroBody:"在相同 Wi-Fi 下加密直連 Android、iPhone 與平板裝置。Windows 電腦端完全免費。",dlBtn:"下載 Windows 版 (v1.0.0)",guideBtn:"查看安裝指南",howTitle:"三步驟立即開始",faqTitle:"常見問題與疑難排解",clTitle:"更新紀錄",fPriv:"隱私權政策",fTerms:"使用條款",fSupp:"客戶支援"},
+  de: {navInstall:"Installation",navFaq:"Hilfe",navSupport:"Support",badge:"Windows 10 · 11 (64-Bit) · Kostenlos",heroTitle:"Dein Smartphone als<br>zweiter Windows-Monitor",heroBody:"Verbinde Android, iPhone oder Tablet verschlüsselt im lokalen WLAN. Das Windows-Programm ist kostenlos.",dlBtn:"Für Windows laden (v1.0.0)",guideBtn:"Anleitung",howTitle:"In 3 Schritten startklar",faqTitle:"FAQ & Fehlerbehebung",clTitle:"Änderungen",fPriv:"Datenschutz",fTerms:"Nutzungsbedingungen",fSupp:"Support"},
+  fr: {navInstall:"Installation",navFaq:"Dépannage",navSupport:"Assistance",badge:"Windows 10 · 11 (64 bits) · Gratuit",heroTitle:"Votre téléphone en<br>second écran Windows",heroBody:"Connectez Android, iPhone ou tablette via Wi-Fi local chiffré. Le programme Windows est totalement gratuit.",dlBtn:"Télécharger pour Windows (v1.0.0)",guideBtn:"Guide d'installation",howTitle:"Démarrez en 3 étapes",faqTitle:"FAQ et dépannage",clTitle:"Notes de version",fPriv:"Confidentialité",fTerms:"Conditions",fSupp:"Assistance"},
+  es: {navInstall:"Instalación",navFaq:"Ayuda",navSupport:"Soporte",badge:"Windows 10 · 11 (64 bits) · Gratis",heroTitle:"Tu teléfono como<br>segundo monitor Windows",heroBody:"Conecta Android, iPhone o tablet por Wi-Fi local cifrado. El programa para Windows es totalmente gratuito.",dlBtn:"Descargar para Windows (v1.0.0)",guideBtn:"Ver guía",howTitle:"Empieza en 3 pasos",faqTitle:"Preguntas y soluciones",clTitle:"Novedades",fPriv:"Privacidad",fTerms:"Términos",fSupp:"Soporte"},
+  it: {navInstall:"Installazione",navFaq:"Aiuto",navSupport:"Supporto",badge:"Windows 10 · 11 (64 bit) · Gratis",heroTitle:"Il tuo telefono come<br>secondo monitor Windows",heroBody:"Collega Android, iPhone o tablet via Wi-Fi locale crittografato. Il programma Windows è gratuito.",dlBtn:"Scarica per Windows (v1.0.0)",guideBtn:"Guida",howTitle:"Inizia in 3 passaggi",faqTitle:"FAQ e risoluzione",clTitle:"Novità",fPriv:"Privacy",fTerms:"Termini",fSupp:"Supporto"},
+  pt: {navInstall:"Instalação",navFaq:"Ajuda",navSupport:"Suporte",badge:"Windows 10 · 11 (64 bits) · Grátis",heroTitle:"Seu celular como<br>segundo monitor Windows",heroBody:"Conecte Android, iPhone ou tablet no Wi-Fi local criptografado. O programa Windows é totalmente gratuito.",dlBtn:"Baixar para Windows (v1.0.0)",guideBtn:"Ver guia",howTitle:"Comece em 3 passos",faqTitle:"Dúvidas e soluções",clTitle:"Alterações",fPriv:"Privacidade",fTerms:"Termos",fSupp:"Suporte"},
+  nl: {navInstall:"Installatie",navFaq:"Hulp",navSupport:"Ondersteuning",badge:"Windows 10 · 11 (64-bit) · Gratis",heroTitle:"Je telefoon als<br>tweede Windows-scherm",heroBody:"Verbind Android, iPhone of tablet via versleutelde lokale wifi. Het Windows-programma is gratis.",dlBtn:"Downloaden voor Windows (v1.0.0)",guideBtn:"Handleiding",howTitle:"Start in 3 stappen",faqTitle:"Veelgestelde vragen",clTitle:"Wijzigingen",fPriv:"Privacy",fTerms:"Voorwaarden",fSupp:"Ondersteuning"},
+  pl: {navInstall:"Instalacja",navFaq:"Pomoc",navSupport:"Wsparcie",badge:"Windows 10 · 11 (64-bit) · Darmowy",heroTitle:"Telefon jako drugi<br>monitor dla Windows",heroBody:"Połącz Androida, iPhone'a lub tablet przez szyfrowane lokalne Wi-Fi. Program dla Windows jest darmowy.",dlBtn:"Pobierz dla Windows (v1.0.0)",guideBtn:"Instrukcja",howTitle:"Zacznij w 3 krokach",faqTitle:"FAQ i rozwiązywanie problemów",clTitle:"Lista zmian",fPriv:"Prywatność",fTerms:"Warunki",fSupp:"Wsparcie"},
+  ru: {navInstall:"Установка",navFaq:"Помощь",navSupport:"Поддержка",badge:"Windows 10 · 11 (64-bit) · Бесплатно",heroTitle:"Смартфон как второй<br>монитор для Windows",heroBody:"Подключите Android, iPhone или планшет по шифрованному локальному Wi-Fi. Программа для ПК бесплатна.",dlBtn:"Скачать для Windows (v1.0.0)",guideBtn:"Инструкция",howTitle:"Начните за 3 шага",faqTitle:"Частые вопросы",clTitle:"История изменений",fPriv:"Конфиденциальность",fTerms:"Условия",fSupp:"Поддержка"},
+  vi: {navInstall:"Cài đặt",navFaq:"Khắc phục",navSupport:"Hỗ trợ",badge:"Windows 10 · 11 (64-bit) · Miễn phí",heroTitle:"Biến điện thoại thành<br>màn hình thứ hai cho PC",heroBody:"Kết nối Android, iPhone hoặc máy tính bảng qua Wi-Fi nội bộ mã hóa. Ứng dụng Windows hoàn toàn miễn phí.",dlBtn:"Tải cho Windows (v1.0.0)",guideBtn:"Hướng dẫn",howTitle:"Bắt đầu với 3 bước",faqTitle:"Câu hỏi thường gặp",clTitle:"Nhật ký thay đổi",fPriv:"Quyền riêng tư",fTerms:"Điều khoản",fSupp:"Hỗ trợ"},
+  th: {navInstall:"การติดตั้ง",navFaq:"แก้ปัญหา",navSupport:"ช่วยเหลือ",badge:"Windows 10 · 11 (64-bit) · ฟรี",heroTitle:"เปลี่ยนมือถือเป็น<br>จอที่สองสำหรับ Windows",heroBody:"เชื่อมต่อ Android, iPhone หรือแท็บเล็ตผ่าน Wi-Fi เข้ารหัส โปรแกรมสำหรับ Windows ใช้งานฟรี",dlBtn:"ดาวน์โหลดสำหรับ Windows (v1.0.0)",guideBtn:"คู่มือการติดตั้ง",howTitle:"เริ่มต้นใน 3 ขั้นตอน",faqTitle:"คำถามที่พบบ่อย",clTitle:"ประวัติการอัปเดต",fPriv:"ความเป็นส่วนตัว",fTerms:"ข้อกำหนด",fSupp:"ช่วยเหลือ"},
+  id: {navInstall:"Instalasi",navFaq:"Bantuan",navSupport:"Dukungan",badge:"Windows 10 · 11 (64-bit) · Gratis",heroTitle:"Jadikan ponsel<br>monitor kedua Windows",heroBody:"Hubungkan Android, iPhone, atau tablet melalui Wi-Fi lokal terenkripsi. Program Windows sepenuhnya gratis.",dlBtn:"Unduh untuk Windows (v1.0.0)",guideBtn:"Panduan",howTitle:"Mulai dalam 3 langkah",faqTitle:"FAQ & Pemecahan Masalah",clTitle:"Catatan Rilis",fPriv:"Privasi",fTerms:"Ketentuan",fSupp:"Dukungan"},
+  ms: {navInstall:"Pemasangan",navFaq:"Bantuan",navSupport:"Sokongan",badge:"Windows 10 · 11 (64-bit) · Percuma",heroTitle:"Jadikan telefon<br>monitor kedua Windows",heroBody:"Sambungkan Android, iPhone atau tablet melalui Wi-Fi tempatan disulitkan. Program Windows percuma.",dlBtn:"Muat turun untuk Windows (v1.0.0)",guideBtn:"Panduan",howTitle:"Mula dalam 3 langkah",faqTitle:"Soalan Lazim",clTitle:"Log Perubahan",fPriv:"Privasi",fTerms:"Terma",fSupp:"Sokongan"},
+  hi: {navInstall:"इंस्टॉलेशन",navFaq:"सहायता",navSupport:"सपोर्ट",badge:"Windows 10 · 11 (64-bit) · मुफ़्त",heroTitle:"अपने फ़ोन को बनाएँ<br>Windows का दूसरा मॉनिटर",heroBody:"एन्क्रिप्टेड स्थानीय Wi-Fi पर Android, iPhone या टैबलेट जोड़ें। Windows प्रोग्राम पूरी तरह मुफ़्त है।",dlBtn:"Windows के लिए डाउनलोड (v1.0.0)",guideBtn:"गाइड देखें",howTitle:"3 चरणों में शुरू करें",faqTitle:"अक्सर पूछे जाने वाले प्रश्न",clTitle:"बदलाव इतिहास",fPriv:"गोपनीयता",fTerms:"शर्तें",fSupp:"सपोर्ट"},
+  ar: {navInstall:"التثبيت",navFaq:"حل المشكلات",navSupport:"الدعم",badge:"Windows 10 · 11 (64-bit) · مجاني",heroTitle:"حوّل هاتفك إلى<br>شاشة ثانية لنظام Windows",heroBody:"صِل هاتف Android أو iPhone أو الجهاز اللوحي عبر شبكة Wi-Fi محلية مشفرة. برنامج Windows مجاني بالكامل.",dlBtn:"تنزيل لنظام Windows (v1.0.0)",guideBtn:"دليل التثبيت",howTitle:"ابدأ في 3 خطوات",faqTitle:"الأسئلة الشائعة",clTitle:"سجل التغييرات",fPriv:"الخصوصية",fTerms:"الشروط",fSupp:"الدعم"},
+  tr: {navInstall:"Kurulum",navFaq:"Sorun Giderme",navSupport:"Destek",badge:"Windows 10 · 11 (64-bit) · Ücretsiz",heroTitle:"Telefonunu Windows'un<br>ikinci monitörü yap",heroBody:"Android, iPhone veya tabletini şifreli yerel Wi-Fi üzerinden bağla. Windows programı tamamen ücretsizdir.",dlBtn:"Windows için indir (v1.0.0)",guideBtn:"Kurulum rehberi",howTitle:"3 adımda başla",faqTitle:"SSS ve Sorun Giderme",clTitle:"Sürüm Notları",fPriv:"Gizlilik",fTerms:"Koşullar",fSupp:"Destek"}
+};
+
+const sel = document.getElementById("lang");
+LANGS.forEach(([c,n]) => { const o = document.createElement("option"); o.value = c; o.textContent = n; sel.appendChild(o); });
+function applyLang(code){
+  const t = I18N[code] || I18N.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
+  sel.value = code;
+  Object.entries(t).forEach(([k,v]) => { const el = document.getElementById(k); if (el) el.innerHTML = v; });
+}
+sel.addEventListener("change", () => applyLang(sel.value));
+const nav = (navigator.language || "en").replace("-","_");
+const init = I18N[nav] ? nav : (nav.startsWith("zh_TW")||nav.startsWith("zh_HK") ? "zh_TW" : (nav.startsWith("zh") ? "zh_CN" : (I18N[nav.slice(0,2)] ? nav.slice(0,2) : "en")));
+applyLang(init);
+</script>
+</body>
+</html>

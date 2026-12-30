@@ -31,7 +31,15 @@ class AppSettings extends ChangeNotifier {
   /// Null follows the phone.
   String? language;
 
-  Strings get strings => Strings.of(language ?? PlatformDispatcher.instance.locale.languageCode);
+  Strings get strings {
+    if (language != null) return Strings.of(language!);
+    final loc = PlatformDispatcher.instance.locale;
+    if (loc.languageCode == 'zh') {
+      final isTrad = loc.scriptCode == 'Hant' || const {'TW', 'HK', 'MO'}.contains(loc.countryCode);
+      return Strings.of(isTrad ? 'zh_TW' : 'zh_CN');
+    }
+    return Strings.of(loc.languageCode);
+  }
 
   Future<void> load() async {
     try {

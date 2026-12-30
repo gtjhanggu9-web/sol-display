@@ -6,14 +6,26 @@ import '../design/theme.dart';
 import '../design/two_screens.dart';
 import '../net/pc_connection.dart';
 import '../net/pc_store.dart';
+import '../services/ad_service.dart';
+import '../services/firebase_service.dart';
+import '../services/subscription_service.dart';
 import 'add_pc_screen.dart';
 import 'link_screen.dart';
 import 'settings_screen.dart';
+import 'subscription_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.settings, required this.store});
+  const HomeScreen({
+    super.key,
+    required this.settings,
+    required this.store,
+    this.subs,
+    this.firebase,
+  });
   final AppSettings settings;
   final PcStore store;
+  final SubscriptionService? subs;
+  final FirebaseService? firebase;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -37,8 +49,9 @@ class _HomeScreenState extends State<HomeScreen> {
     await _reload();
   }
 
-  void _connect(SavedPc pc) => _open(LinkScreen.saved(settings: widget.settings, store: widget.store, pc: pc));
-  void _add() => _open(AddPcScreen(settings: widget.settings, store: widget.store));
+  void _connect(SavedPc pc) =>
+      _open(LinkScreen.saved(settings: widget.settings, store: widget.store, pc: pc, subs: widget.subs));
+  void _add() => _open(AddPcScreen(settings: widget.settings, store: widget.store, subs: widget.subs));
 
   Future<void> _remove(SavedPc pc) async {
     final s = widget.settings.strings;
@@ -85,6 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final t = Theme.of(context).textTheme;
     final pcs = _pcs;
     final main = pcs == null || pcs.isEmpty ? null : pcs.first;
+    final subs = widget.subs;
 
     final bar = Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 12, 0),
@@ -92,12 +106,19 @@ class _HomeScreenState extends State<HomeScreen> {
         const SolMark(size: 34),
         const SizedBox(width: 10),
         Expanded(child: Text('Sol Display', style: t.titleMedium!.copyWith(color: Sol.onLake))),
+        if (subs != null)
+          IconButton(
+            tooltip: s['sub.nav'],
+            color: Sol.sun,
+            icon: Icon(subs.isAdFree ? Icons.verified : Icons.workspace_premium_outlined),
+            onPressed: () => _open(SubscriptionScreen(settings: widget.settings, subs: subs)),
+          ),
         IconButton(
           key: const Key('settings'),
           tooltip: s['home.settings'],
           color: Sol.onLake,
           icon: const Icon(Icons.tune),
-          onPressed: () => _open(SettingsScreen(settings: widget.settings)),
+          onPressed: () => _open(SettingsScreen(settings: widget.settings, subs: subs, firebase: widget.firebase)),
         ),
       ]),
     );
@@ -152,7 +173,14 @@ class _HomeScreenState extends State<HomeScreen> {
         ]),
       ),
     );
-    if (main == null) return Scaffold(backgroundColor: Sol.lake, body: hero);
+    final banner = subs == null ? null : SolBannerSlot(subs: subs);
+    if (main == null) {
+      return Scaffold(
+        backgroundColor: Sol.lake,
+        body: hero,
+        bottomNavigationBar: banner,
+      );
+    }
 
     final others = Column560(
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 24),
@@ -175,6 +203,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
     );
     return Scaffold(
+      bottomNavigationBar: banner,
       body: LayoutBuilder(builder: (context, box) {
         if (box.maxWidth >= 720) {
           return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

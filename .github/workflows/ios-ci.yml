@@ -1,0 +1,28 @@
+name: iOS Build & Test
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Install dependencies & run Flutter tests
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Build iOS (no-codesign verification)
+        working-directory: mobile
+        run: flutter build ios --release --no-codesign
+      - name: Upload unsigned iOS runner artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sol-display-ios-runner
+          path: mobile/build/ios/iphoneos/Runner.app

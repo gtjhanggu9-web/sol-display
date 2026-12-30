@@ -6,7 +6,9 @@ import '../app_settings.dart';
 import '../design/parts.dart';
 import '../net/discovery.dart';
 import '../net/pc_store.dart';
+import '../services/subscription_service.dart';
 import 'link_screen.dart';
+import 'qr_scan_screen.dart';
 
 /// Parses "host" or "host:port" as the PC program shows it.
 (String, int)? parseAddress(String text) {
@@ -22,9 +24,10 @@ import 'link_screen.dart';
 }
 
 class AddPcScreen extends StatefulWidget {
-  const AddPcScreen({super.key, required this.settings, required this.store, this.search = findPcs});
+  const AddPcScreen({super.key, required this.settings, required this.store, this.subs, this.search = findPcs});
   final AppSettings settings;
   final PcStore store;
+  final SubscriptionService? subs;
   final Stream<FoundPc> Function() search;
   @override
   State<AddPcScreen> createState() => _AddPcScreenState();
@@ -62,8 +65,8 @@ class _AddPcScreenState extends State<AddPcScreen> {
   void _pair(String name, String host, int port) {
     FocusScope.of(context).unfocus();
     Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
-        builder: (_) =>
-            LinkScreen.pair(settings: widget.settings, store: widget.store, name: name, host: host, port: port)));
+        builder: (_) => LinkScreen.pair(
+            settings: widget.settings, store: widget.store, name: name, host: host, port: port, subs: widget.subs)));
   }
 
   void _submit() {
@@ -81,6 +84,36 @@ class _AddPcScreenState extends State<AddPcScreen> {
       appBar: AppBar(backgroundColor: c.surface, scrolledUnderElevation: 0),
       body: Column560(children: [
         Text(s['add.title'], style: t.displaySmall),
+        const SizedBox(height: 22),
+        Material(
+          color: c.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const Key('scan-qr'),
+            onTap: () => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+                builder: (_) => QrScanScreen(settings: widget.settings, store: widget.store, subs: widget.subs))),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Row(children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(color: c.surfaceContainerHigh, borderRadius: BorderRadius.circular(13)),
+                  child: Icon(Icons.qr_code_scanner, color: c.primary),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(s['add.qr.title'], style: t.titleMedium),
+                    Text(s['add.qr.body'], style: t.bodyMedium!.copyWith(color: c.onSurfaceVariant)),
+                  ]),
+                ),
+                Icon(Icons.arrow_forward, size: 20, color: c.onSurfaceVariant),
+              ]),
+            ),
+          ),
+        ),
         const SizedBox(height: 28),
         Row(children: [
           Expanded(child: Text(s['add.nearby'], style: t.titleLarge)),

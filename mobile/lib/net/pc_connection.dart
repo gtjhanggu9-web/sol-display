@@ -138,6 +138,7 @@ class PcConnection {
 
   void Function(VideoFrame frame)? onVideo;
   void Function(int width, int height)? onVideoSize;
+  void Function(List<({int w, int h, int fps})> modes)? onDisplayModes;
   void Function(int milliseconds)? onLatency;
 
   String pcName = '';
@@ -206,6 +207,16 @@ class PcConnection {
     switch (m['t']) {
       case 'video':
         onVideoSize?.call(m['w'] as int, m['h'] as int);
+        final rawModes = m['modes'];
+        if (rawModes is List) {
+          final parsed = <({int w, int h, int fps})>[];
+          for (final item in rawModes) {
+            if (item is Map && item['w'] is int && item['h'] is int) {
+              parsed.add((w: item['w'] as int, h: item['h'] as int, fps: (item['fps'] as int?) ?? 60));
+            }
+          }
+          if (parsed.isNotEmpty) onDisplayModes?.call(parsed);
+        }
       case 'pong':
         onLatency?.call(_clock.elapsedMilliseconds - (m['ts'] as int));
       default:
@@ -342,6 +353,9 @@ class PcConnection {
   void acknowledge(int sequence) => _send(1, {'t': 'ack', 'n': sequence});
   void requestKeyFrame() => _send(1, {'t': 'key'});
   void setBitrate(int bitsPerSecond) => _send(1, {'t': 'bitrate', 'v': bitsPerSecond});
+  void setFps(int fps) => _send(1, {'t': 'fps', 'v': fps});
+  void setTier(bool premium) => _send(1, {'t': 'tier', 'premium': premium});
+  void setResolution(int w, int h, {int fps = 60}) => _send(1, {'t': 'resolution', 'w': w, 'h': h, 'fps': fps});
   void sendInput(Map<String, Object?> event) {
     if (inputAllowed) _send(2, event);
   }

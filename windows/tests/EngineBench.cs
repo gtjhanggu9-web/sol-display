@@ -29,6 +29,8 @@ internal static class EngineBench
         using (var cap = new ScreenCapture(outputs[0].DeviceName))
         using (var enc = new H264Encoder(cap.Width, cap.Height, 60, 12000000))
         {
+            Console.WriteLine("encoder initialized: " + enc.EncoderName + " hw=" + enc.IsHardware);
+            Console.Out.Flush();
             var nv12 = new byte[cap.Width * cap.Height * 3 / 2];
             var clock = Stopwatch.StartNew();
             int captured = 0;
@@ -55,7 +57,9 @@ internal static class EngineBench
                     for (int x = 0; x < cap.Width; x++) nv12[y * cap.Width + x] = (byte)(16 + ((x + i * 7) & 127));
                 if (i == 100) enc.RequestKeyFrame();
                 double t = clock.Elapsed.TotalMilliseconds;
-                EncodedFrame f = enc.Encode(nv12, i * 16667L);
+                EncodedFrame f;
+                try { f = enc.Encode(nv12, i * 16667L); }
+                catch (Exception ex) { Console.WriteLine("Encode failed at i=" + i + ": " + ex.GetType().FullName + " " + ex.Message); return 1; }
                 encMs.Add(clock.Elapsed.TotalMilliseconds - t);
                 if (f == null) { nulls++; continue; }
                 bytes += f.Data.Length;
@@ -66,6 +70,7 @@ internal static class EngineBench
                     if (i >= 100 && forcedKeyAt < 0) forcedKeyAt = i;
                 }
             }
+            Console.WriteLine("encoder: " + enc.EncoderName + " (hardware=" + enc.IsHardware + ")");
             Console.WriteLine("encode " + cap.Width + "x" + cap.Height + ": " + Stats(encMs));
             Console.WriteLine("buffered frames " + nulls + ", key frames " + keys + ", first has SPS/PPS " + first
                 + ", forced key at " + forcedKeyAt + ", " + (bytes * 8 / 3 / 1000) + " kbit/s, bitrate change " + enc.SetBitrate(6000000));

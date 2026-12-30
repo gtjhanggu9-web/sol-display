@@ -66,9 +66,10 @@ namespace SolDisplay.Engine
             double end = clock.Elapsed.TotalMilliseconds + timeoutMs;
             do
             {
-                double wait = next - clock.Elapsed.TotalMilliseconds;
-                if (wait > 0) Thread.Sleep((int)Math.Ceiling(Math.Min(wait, timeoutMs)));
-                next = clock.Elapsed.TotalMilliseconds + 15;
+                double now = clock.Elapsed.TotalMilliseconds;
+                double wait = next - now;
+                if (wait > 1) Thread.Sleep((int)Math.Min(wait, timeoutMs));
+                next = Math.Max(next + 16.666, clock.Elapsed.TotalMilliseconds);
                 int i = 1 - current;
                 // Failure means the display vanished or the secure desktop is showing: recreate the capture.
                 if (!BitBlt(dc[i], 0, 0, display.Width, display.Height, screen, 0, 0, 0x00CC0020))

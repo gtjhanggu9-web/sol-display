@@ -15,19 +15,28 @@ namespace SolDisplay.Streaming
         private readonly Channel channel;
         private readonly string deviceName;
         private readonly Func<bool> mayControl;
+        private readonly Func<bool, bool> mayAllowTier;
         private readonly int fps;
         private readonly object gate = new object();
         private readonly ManualResetEvent stop = new ManualResetEvent(false);
-        private int bitrate, wantedBitrate;
+        private int bitrate, wantedBitrate, wantedFps;
         private bool keyFrameWanted = true, resend = true;
+        private volatile bool isPremium = true;
+        private volatile bool tierChanged;
         private long sentSeq, ackedSeq;
         private Exception failure;
+        private DisplayModeInfo originalMode;
+        private bool changedMode;
 
         public long FramesSent { get { return Interlocked.Read(ref sentSeq); } }
 
         public StreamSession(Channel channel, string displayName, int fps, int bitrate, Func<bool> mayControl)
+            : this(channel, displayName, fps, bitrate, mayControl, null) { }
+
+        public StreamSession(Channel channel, string displayName, int fps, int bitrate, Func<bool> mayControl, Func<bool, bool> mayAllowTier)
         {
-            this.channel = channel; deviceName = displayName; this.fps = fps; this.mayControl = mayControl;
+            this.channel = channel; deviceName = displayName; this.fps = wantedFps = fps; this.mayControl = mayControl;
+            this.mayAllowTier = mayAllowTier;
             this.bitrate = wantedBitrate = bitrate;
         }
 
@@ -64,6 +73,10 @@ namespace SolDisplay.Streaming
                 stop.Set();
                 if (input != null) input.ReleaseAll();
                 video.Join(3000);
+                if (changedMode && originalMode != null)
+                {
+                    try { DisplayModes.TryApply(deviceName, originalMode.Width, originalMode.Height, originalMode.Frequency); } catch { }
+                }
                 if (failure != null) Trace.WriteLine("video stopped: " + failure.GetType().Name);
             }
         }
@@ -93,7 +106,58 @@ namespace SolDisplay.Streaming
                     break;
                 case "key": lock (gate) { keyFrameWanted = true; resend = true; } break;
                 case "bitrate":
-                    if (d.TryGetValue("v", out v) && v is int) lock (gate) wantedBitrate = Math.Max(500000, Math.Min(60000000, (int)v));
+                    if (d.TryGetValue("v", out v) && (v is int || v is long))
+                    {
+                        int req = Convert.ToInt32(v);
+                        int cap = isPremium ? 60000000 : 5000000;
+                        lock (gate) wantedBitrate = Math.Max(500000, Math.Min(cap, req));
+                    }
+                    break;
+                case "fps":
+                    if (d.TryGetValue("v", out v) && (v is int || v is long))
+                    {
+                        int cap = isPremium ? 60 : 30;
+                        lock (gate) wantedFps = Math.Max(15, Math.Min(cap, Convert.ToInt32(v)));
+                    }
+                    break;
+                case "tier":
+                    if (d.TryGetValue("premium", out v) && v is bool)
+                    {
+                        bool nextTier = (bool)v;
+                        if (mayAllowTier != null && !mayAllowTier(nextTier))
+                        {
+                            channel.SendJson(new Dictionary<string, object> { { "t", "error" }, { "code", "multi_device_premium" } });
+                            stop.Set();
+                            throw new IOException("Multi-device requires Premium");
+                        }
+                        if (nextTier != isPremium)
+                        {
+                            isPremium = nextTier;
+                            lock (gate)
+                            {
+                                if (!isPremium)
+                                {
+                                    wantedFps = Math.Min(wantedFps, 30);
+                                    wantedBitrate = Math.Min(wantedBitrate, 5000000);
+                                }
+                            }
+                            tierChanged = true;
+                        }
+                    }
+                    break;
+                case "resolution":
+                    object rw, rh, rf;
+                    if (d.TryGetValue("w", out rw) && d.TryGetValue("h", out rh) && (rw is int || rw is long) && (rh is int || rh is long))
+                    {
+                        int tw = Convert.ToInt32(rw), th = Convert.ToInt32(rh);
+                        int tf = d.TryGetValue("fps", out rf) && (rf is int || rf is long) ? Convert.ToInt32(rf) : 60;
+                        if (!isPremium && (tw > 1280 || th > 720 || tf > 30)) break;
+                        if (tw >= 800 && tw <= 3840 && th >= 600 && th <= 2160)
+                        {
+                            if (!changedMode) originalMode = DisplayModes.GetCurrent(deviceName);
+                            if (DisplayModes.TryApply(deviceName, tw, th, tf)) changedMode = true;
+                        }
+                    }
                     break;
                 default: throw new InvalidDataException("Unknown control message");
             }
@@ -119,56 +183,103 @@ namespace SolDisplay.Streaming
             catch (Exception e) { failure = e; channel.Dispose(); }
         }
 
+        private static void DownscaleNv12(byte[] src, int sw, int sh, byte[] dst, int dw, int dh)
+        {
+            for (int y = 0; y < dh; y++)
+            {
+                int sy = y * sh / dh;
+                int sRow = sy * sw, dRow = y * dw;
+                for (int x = 0; x < dw; x++)
+                    dst[dRow + x] = src[sRow + (x * sw / dw)];
+            }
+            int sUvBase = sw * sh, dUvBase = dw * dh;
+            int sh2 = sh >> 1, dh2 = dh >> 1, sw2 = sw >> 1, dw2 = dw >> 1;
+            for (int y = 0; y < dh2; y++)
+            {
+                int sy = y * sh2 / dh2;
+                int sRow = sUvBase + sy * sw, dRow = dUvBase + y * dw;
+                for (int x = 0; x < dw2; x++)
+                {
+                    int sx = (x * sw2 / dw2) << 1;
+                    int dx = x << 1;
+                    dst[dRow + dx] = src[sRow + sx];
+                    dst[dRow + dx + 1] = src[sRow + sx + 1];
+                }
+            }
+        }
+
         private void StreamUntilDisplayChanges()
         {
+            tierChanged = false;
+            bool premiumSnapshot = isPremium;
             using (var capture = new ScreenCapture(deviceName))
-            using (var encoder = new H264Encoder(capture.Width, capture.Height, fps, bitrate))
             {
-                channel.SendJson(new Dictionary<string, object>
+                int outW = capture.Width, outH = capture.Height;
+                if (!premiumSnapshot && (outW > 1280 || outH > 720))
                 {
-                    { "t", "video" }, { "w", capture.Width }, { "h", capture.Height }, { "fps", fps }, { "codec", "h264" }
-                });
-                lock (gate) keyFrameWanted = resend = true;
-                var nv12 = new byte[capture.Width * capture.Height * 3 / 2];
-                var clock = Stopwatch.StartNew();
-                double interval = 1000.0 / fps, next = 0;
-                bool have = false, dirty = false;
-                while (!stop.WaitOne(0))
+                    double scale = Math.Min(1280.0 / outW, 720.0 / outH);
+                    outW = Math.Max(2, ((int)(outW * scale)) & ~1);
+                    outH = Math.Max(2, ((int)(outH * scale)) & ~1);
+                }
+                int initFps = premiumSnapshot ? fps : Math.Min(fps, 30);
+                int initBitrate = premiumSnapshot ? bitrate : Math.Min(bitrate, 5000000);
+                using (var encoder = new H264Encoder(outW, outH, initFps, initBitrate))
                 {
-                    if (capture.TryCapture(nv12, 15)) have = dirty = true;
-                    bool key, again; int rate;
-                    lock (gate)
+                    var modeList = new List<Dictionary<string, object>>();
+                    foreach (var m in DisplayModes.ListSupported(deviceName))
+                        modeList.Add(new Dictionary<string, object> { { "w", m.Width }, { "h", m.Height }, { "fps", m.Frequency } });
+                    channel.SendJson(new Dictionary<string, object>
                     {
-                        // Do not queue behind a slow network: newest screen content wins.
-                        if (sentSeq - ackedSeq >= MaxInFlight) continue;
-                        key = keyFrameWanted; again = resend; rate = wantedBitrate;
-                    }
-                    double wait = next - clock.Elapsed.TotalMilliseconds;
-                    if (!have || !(dirty || again)) continue;
-                    if (wait > 1) { Thread.Sleep((int)wait); }
-                    if (rate != bitrate) { encoder.SetBitrate(rate); bitrate = rate; }
-                    if (key) encoder.RequestKeyFrame();
-                    long ts = clock.ElapsedTicks * 1000000 / Stopwatch.Frequency;
-                    EncodedFrame f = encoder.Encode(nv12, ts);
-                    next = Math.Max(next + interval, clock.Elapsed.TotalMilliseconds);
-                    dirty = false;
-                    if (f == null) continue;
-                    long seq;
-                    lock (gate)
+                        { "t", "video" }, { "w", outW }, { "h", outH }, { "fps", initFps },
+                        { "codec", "h264" }, { "hw", encoder.IsHardware }, { "enc", encoder.EncoderName ?? "" },
+                        { "modes", modeList }
+                    });
+                    lock (gate) keyFrameWanted = resend = true;
+                    var srcNv12 = new byte[capture.Width * capture.Height * 3 / 2];
+                    bool needScale = outW != capture.Width || outH != capture.Height;
+                    var encNv12 = needScale ? new byte[outW * outH * 3 / 2] : srcNv12;
+                    var clock = Stopwatch.StartNew();
+                    double next = 0;
+                    bool have = false, dirty = false;
+                    while (!stop.WaitOne(0) && !tierChanged)
                     {
-                        if (key && f.KeyFrame) keyFrameWanted = false;
-                        resend = keyFrameWanted;
-                        seq = ++sentSeq;
+                        if (capture.TryCapture(srcNv12, 12)) have = dirty = true;
+                        bool key, again; int rate, curFps;
+                        lock (gate)
+                        {
+                            if (sentSeq - ackedSeq >= MaxInFlight) continue;
+                            key = keyFrameWanted; again = resend; rate = wantedBitrate; curFps = wantedFps;
+                        }
+                        if (!premiumSnapshot) { curFps = Math.Min(curFps, 30); rate = Math.Min(rate, 5000000); }
+                        double interval = 1000.0 / Math.Max(15, curFps);
+                        double wait = next - clock.Elapsed.TotalMilliseconds;
+                        if (!have || !(dirty || again)) continue;
+                        if (wait > 1) { Thread.Sleep((int)wait); }
+                        if (rate != bitrate) { encoder.SetBitrate(rate); bitrate = rate; }
+                        if (key) encoder.RequestKeyFrame();
+                        if (needScale) DownscaleNv12(srcNv12, capture.Width, capture.Height, encNv12, outW, outH);
+                        long ts = clock.ElapsedTicks * 1000000 / Stopwatch.Frequency;
+                        EncodedFrame f = encoder.Encode(encNv12, ts);
+                        next = Math.Max(next + interval, clock.Elapsed.TotalMilliseconds);
+                        dirty = false;
+                        if (f == null) continue;
+                        long seq;
+                        lock (gate)
+                        {
+                            if (key && f.KeyFrame) keyFrameWanted = false;
+                            resend = keyFrameWanted;
+                            seq = ++sentSeq;
+                        }
+                        var packet = new byte[17 + f.Data.Length];
+                        packet[0] = (byte)(f.KeyFrame ? 1 : 0);
+                        for (int i = 0; i < 8; i++)
+                        {
+                            packet[1 + i] = (byte)(seq >> (56 - i * 8));
+                            packet[9 + i] = (byte)(f.TimestampUs >> (56 - i * 8));
+                        }
+                        Buffer.BlockCopy(f.Data, 0, packet, 17, f.Data.Length);
+                        channel.Send(MessageType.Video, packet);
                     }
-                    var packet = new byte[17 + f.Data.Length];
-                    packet[0] = (byte)(f.KeyFrame ? 1 : 0);
-                    for (int i = 0; i < 8; i++)
-                    {
-                        packet[1 + i] = (byte)(seq >> (56 - i * 8));
-                        packet[9 + i] = (byte)(f.TimestampUs >> (56 - i * 8));
-                    }
-                    Buffer.BlockCopy(f.Data, 0, packet, 17, f.Data.Length);
-                    channel.Send(MessageType.Video, packet);
                 }
             }
         }

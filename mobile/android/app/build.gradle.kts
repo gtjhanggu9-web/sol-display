@@ -27,13 +27,35 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Google AdMob official test App ID for dev; override via -PadmobAppId=ca-app-pub-... for release builds.
+        manifestPlaceholders["admobAppId"] = (project.findProperty("admobAppId") as String?)
+            ?: "ca-app-pub-3940256099942544~3347511713"
+    }
+
+    signingConfigs {
+        create("release") {
+            val storeFilePath = System.getenv("SOL_UPLOAD_STORE_FILE")
+            val storePwd = System.getenv("SOL_UPLOAD_STORE_PASSWORD")
+            val keyAliasVal = System.getenv("SOL_UPLOAD_KEY_ALIAS") ?: "upload"
+            val keyPwd = System.getenv("SOL_UPLOAD_KEY_PASSWORD") ?: storePwd
+            if (!storeFilePath.isNullOrBlank() && !storePwd.isNullOrBlank()) {
+                storeFile = file(storeFilePath)
+                storePassword = "$storePwd"
+                keyAlias = keyAliasVal
+                keyPassword = "$keyPwd"
+            }
+        }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            val hasReleaseKey = !System.getenv("SOL_UPLOAD_STORE_FILE").isNullOrBlank() &&
+                !System.getenv("SOL_UPLOAD_STORE_PASSWORD").isNullOrBlank()
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

@@ -1,0 +1,31 @@
+TITLE:
+Sol Display — Monitor extendido PC
+
+SHORT DESCRIPTION:
+Usa tu teléfono o tablet como monitor extendido de Windows.
+
+FULL DESCRIPTION:
+Usa tu teléfono o tablet como monitor extendido de Windows.
+
+Place your smartphone or tablet next to your Windows PC and use it as a real independent extended monitor.
+Sol Display connects directly over your local Wi-Fi with pinned TLS 1.2 encryption — no paid relay servers required.
+
+[Free Features]
+• True Windows independent extended monitor (not just mirroring)
+• Up to 720p · 30FPS wireless streaming
+• Auto PC discovery on the same Wi-Fi & instant one-time QR pairing
+• Automatic reconnection after network drops
+• Direct touch control (tap, hold right-click, drag, two-finger scroll)
+• Free Windows 10/11 PC host program & installer
+• End-to-end TLS 1.2 encryption with explicit PC approval
+
+[Premium Plans (1 Week / 1 Month / 1 Year — Save ~25% Yearly)]
+• 1080p+ high resolution and 60FPS+ smooth streaming
+• Advanced quality presets (Balanced & Sharp)
+• Virtual trackpad mode
+• Mobile keyboard typing & PC shortcut keys
+• Multi-device simultaneous connections
+• Removes all mobile ads (App Open & Banner)
+
+* All subscription durations unlock the exact same Premium features.
+* Download the free Windows host program from the official Sol Display website.

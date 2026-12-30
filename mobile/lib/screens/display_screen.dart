@@ -8,7 +8,9 @@ import '../design/theme.dart';
 import '../design/two_screens.dart';
 import '../net/pc_connection.dart';
 import '../net/pc_store.dart';
+import '../services/subscription_service.dart';
 import '../strings.dart';
+import 'subscription_screen.dart';
 
 /// Shows the PC display full screen and sends touches and keys back when the PC allows it.
 class DisplayScreen extends StatefulWidget {
@@ -18,6 +20,7 @@ class DisplayScreen extends StatefulWidget {
     required this.pc,
     required this.store,
     required this.settings,
+    this.subs,
     this.reconnect,
     this.picture,
   });
@@ -25,6 +28,7 @@ class DisplayScreen extends StatefulWidget {
   final SavedPc pc;
   final PcStore store;
   final AppSettings settings;
+  final SubscriptionService? subs;
 
   /// Replaceable for tests; by default connects again with the saved approval.
   final Future<PcConnection> Function()? reconnect;
@@ -44,6 +48,7 @@ class DisplayScreenState extends State<DisplayScreen> {
   late PcConnection _c = widget.connection;
   int? _texture;
   Size _size = const Size(1920, 1080);
+  List<({int w, int h, int fps})> _modes = const [];
   int? _latency, _fps;
   int _starting = 0, _shown = 0;
   bool _keyRequested = false, _leaving = false, _lost = false;
@@ -51,6 +56,15 @@ class DisplayScreenState extends State<DisplayScreen> {
   Timer? _count, _hideMenu;
 
   AppSettings get _settings => widget.settings;
+  bool get _isPremium => widget.subs == null ? true : widget.subs!.isPremium;
+
+  void _openUpgrade() {
+    final subs = widget.subs;
+    if (subs == null) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => SubscriptionScreen(settings: _settings, subs: subs)),
+    );
+  }
 
   @override
   void initState() {
@@ -68,12 +82,18 @@ class DisplayScreenState extends State<DisplayScreen> {
   void _attach() {
     final c = _c;
     c.onVideoSize = (w, h) => unawaited(_start(w, h));
+    c.onDisplayModes = (modes) {
+      if (mounted) setState(() => _modes = modes);
+    };
     c.onVideo = (f) => unawaited(_show(c, f));
     c.onLatency = (ms) {
       if (mounted) setState(() => _latency = ms);
     };
     c.closed.then((_) => unawaited(_reconnect(c)));
-    c.setBitrate(_settings.quality.bitrate);
+    c.setTier(_isPremium);
+    final bitrate = _isPremium ? _settings.quality.bitrate : Quality.smooth.bitrate;
+    c.setBitrate(bitrate);
+    c.setFps(_isPremium ? 60 : 30);
     // The size may have arrived before this screen existed; a key frame restarts cleanly.
     c.requestKeyFrame();
   }
@@ -163,6 +183,7 @@ class DisplayScreenState extends State<DisplayScreen> {
     _c
       ..onVideo = null
       ..onVideoSize = null
+      ..onDisplayModes = null
       ..onLatency = null
       ..close();
     unawaited(_video.invokeMethod<void>('stop').catchError((Object _) {}));
@@ -191,7 +212,7 @@ class DisplayScreenState extends State<DisplayScreen> {
                 child: PcPointer(
                   key: const Key('display'),
                   area: _size,
-                  mode: _settings.pointer,
+                  mode: _isPremium ? _settings.pointer : PointerMode.touch,
                   send: (e) => _c.sendInput(e),
                   child: picture,
                 ),
@@ -209,6 +230,71 @@ class DisplayScreenState extends State<DisplayScreen> {
             ),
           if (!_lost && picture != null) _controls(s),
         ]),
+      ),
+    );
+  }
+
+  void _pickDisplayOptions() {
+    final s = _settings.strings;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Sol.lakeDeep,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(s['live.resolution'],
+                  style: Theme.of(ctx).textTheme.titleLarge!.copyWith(color: Sol.onLake)),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final m in _modes.take(10))
+                    ChoiceChip(
+                      label: Text('${m.w}×${m.h} ${m.fps}Hz${(m.h > 720 || m.fps > 30) && !_isPremium ? ' · PRO' : ''}'),
+                      selected: m.w == _size.width.round() && m.h == _size.height.round(),
+                      onSelected: (_) {
+                        if (!_isPremium && (m.h > 720 || m.fps > 30)) {
+                          Navigator.of(ctx).pop();
+                          _openUpgrade();
+                          return;
+                        }
+                        _c.setResolution(m.w, m.h, fps: _isPremium ? m.fps : 30);
+                        Navigator.of(ctx).pop();
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Text(s['set.quality'],
+                  style: Theme.of(ctx).textTheme.titleMedium!.copyWith(color: Sol.onLake)),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final q in Quality.values)
+                    ChoiceChip(
+                      label: Text('${s['quality.${q.name}']}${q != Quality.smooth && !_isPremium ? ' · PRO' : ''}'),
+                      selected: (_isPremium ? _settings.quality : Quality.smooth) == q,
+                      onSelected: (_) {
+                        if (!_isPremium && q != Quality.smooth) {
+                          Navigator.of(ctx).pop();
+                          _openUpgrade();
+                          return;
+                        }
+                        _settings.update((x) => x.quality = q);
+                        _c.setBitrate(q.bitrate);
+                        Navigator.of(ctx).pop();
+                      },
+                    ),
+                ],
+              ),
+            ]),
+          ),
+        ),
       ),
     );
   }
@@ -299,10 +385,14 @@ class DisplayScreenState extends State<DisplayScreen> {
                         if (_c.inputAllowed) ...[
                           button(track ? Icons.mouse_outlined : Icons.touch_app_outlined,
                               s[track ? 'live.trackpad' : 'live.touch'],
-                              () => _settings.update((x) => x.pointer = track ? PointerMode.touch : PointerMode.trackpad)),
-                          button(Icons.keyboard_outlined, s['live.keyboard'],
-                              () => setState(() => _typing = true),
-                              key: const Key('keyboard')),
+                              () {
+                                if (!track && !_isPremium) return _openUpgrade();
+                                _settings.update((x) => x.pointer = track ? PointerMode.touch : PointerMode.trackpad);
+                              }),
+                          button(Icons.keyboard_outlined, s['live.keyboard'], () {
+                            if (!_isPremium) return _openUpgrade();
+                            setState(() => _typing = true);
+                          }, key: const Key('keyboard')),
                         ] else
                           button(Icons.touch_app_outlined, s['live.noinput'], () {
                             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -311,6 +401,8 @@ class DisplayScreenState extends State<DisplayScreen> {
                         button(_settings.fill ? Icons.fit_screen_outlined : Icons.fullscreen,
                             s[_settings.fill ? 'live.fit' : 'live.fill'],
                             () => _settings.update((x) => x.fill = !x.fill)),
+                        if (_modes.isNotEmpty)
+                          button(Icons.display_settings_outlined, s['live.resolution'], _pickDisplayOptions),
                         button(Icons.close, s['live.end'], _leave, key: const Key('disconnect')),
                       ]),
                     ),

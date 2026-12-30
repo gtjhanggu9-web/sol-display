@@ -1,0 +1,65 @@
+{
+  "parameters": {
+    "force_update_enabled": {
+      "defaultValue": { "value": "false" },
+      "valueType": "BOOLEAN",
+      "description": "Initially disabled on first launch; enable only for breaking protocol or critical security updates."
+    },
+    "android_min_version": {
+      "defaultValue": { "value": "1.0.0" },
+      "valueType": "STRING"
+    },
+    "android_latest_version": {
+      "defaultValue": { "value": "1.0.0" },
+      "valueType": "STRING"
+    },
+    "android_store_url": {
+      "defaultValue": { "value": "https://play.google.com/store/apps/details?id=com.solstudio.sol_display" },
+      "valueType": "STRING"
+    },
+    "ios_min_version": {
+      "defaultValue": { "value": "1.0.0" },
+      "valueType": "STRING"
+    },
+    "ios_latest_version": {
+      "defaultValue": { "value": "1.0.0" },
+      "valueType": "STRING"
+    },
+    "ios_store_url": {
+      "defaultValue": { "value": "https://apps.apple.com/app/sol-display" },
+      "valueType": "STRING"
+    },
+    "pc_download_url": {
+      "defaultValue": { "value": "https://solstudio-apps.github.io/sol-display/" },
+      "valueType": "STRING"
+    },
+    "pc_latest_version": {
+      "defaultValue": { "value": "1.0.0" },
+      "valueType": "STRING"
+    },
+    "promo_enabled": {
+      "defaultValue": { "value": "false" },
+      "valueType": "BOOLEAN",
+      "description": "Remote kill-switch for promo code redemption and active promo entitlements. Set true in Firebase Console after configuring promo_salt and promo_code_hash."
+    },
+    "promo_salt": {
+      "defaultValue": { "value": "" },
+      "valueType": "STRING",
+      "description": "Configure a 32-byte random hex salt directly in Firebase Console (never commit to Git)."
+    },
+    "promo_code_hash": {
+      "defaultValue": { "value": "" },
+      "valueType": "STRING",
+      "description": "Configure PBKDF2-HMAC-SHA256(code, promo_salt, 100000) hex directly in Firebase Console (never commit code or hash to Git)."
+    },
+    "promo_iterations": {
+      "defaultValue": { "value": "100000" },
+      "valueType": "NUMBER"
+    },
+    "promo_revoked_before": {
+      "defaultValue": { "value": "0" },
+      "valueType": "NUMBER",
+      "description": "Unix timestamp; promo entitlements activated earlier than this are automatically revoked."
+    }
+  }
+}

@@ -305,33 +305,75 @@ namespace SolDisplay.Engine
         private void ConvertPixels(byte* src, int pitch, int sw, int sh, int rot, byte[] nv12)
         {
             int w = Width, h = Height;
-            Parallel.For(0, h / 2, delegate(int pair)
+            int blocks = (h / 2 + 15) / 16;
+            if (rot <= 1)
             {
+                // Fast unrolled landscape path: eliminates per-pixel switch and allocates only ~34 parallel tasks instead of 540.
+                Parallel.For(0, blocks, delegate(int blk)
+                {
+                    int pairStart = blk * 16;
+                    int pairEnd = Math.Min(pairStart + 16, h / 2);
+                    fixed (byte* dst = nv12)
+                    {
+                        byte* uvBase = dst + w * h;
+                        for (int pair = pairStart; pair < pairEnd; pair++)
+                        {
+                            int y0 = pair * 2;
+                            byte* yp0 = dst + y0 * w;
+                            byte* yp1 = yp0 + w;
+                            byte* uv = uvBase + pair * w;
+                            byte* s0 = src + y0 * pitch;
+                            byte* s1 = s0 + pitch;
+                            for (int x = 0; x < w; x += 2)
+                            {
+                                int b0 = s0[0], g0 = s0[1], r0 = s0[2];
+                                int b1 = s0[4], g1 = s0[5], r1 = s0[6];
+                                int b2 = s1[0], g2 = s1[1], r2 = s1[2];
+                                int b3 = s1[4], g3 = s1[5], r3 = s1[6];
+                                yp0[x]     = (byte)(((47 * r0 + 157 * g0 + 16 * b0 + 128) >> 8) + 16);
+                                yp0[x + 1] = (byte)(((47 * r1 + 157 * g1 + 16 * b1 + 128) >> 8) + 16);
+                                yp1[x]     = (byte)(((47 * r2 + 157 * g2 + 16 * b2 + 128) >> 8) + 16);
+                                yp1[x + 1] = (byte)(((47 * r3 + 157 * g3 + 16 * b3 + 128) >> 8) + 16);
+                                uv[x]      = (byte)(((-26 * r0 - 86 * g0 + 112 * b0 + 128) >> 8) + 128);
+                                uv[x + 1]  = (byte)(((112 * r0 - 102 * g0 - 10 * b0 + 128) >> 8) + 128);
+                                s0 += 8;
+                                s1 += 8;
+                            }
+                        }
+                    }
+                });
+                return;
+            }
+            Parallel.For(0, blocks, delegate(int blk)
+            {
+                int pairStart = blk * 16;
+                int pairEnd = Math.Min(pairStart + 16, h / 2);
                 fixed (byte* dst = nv12)
                 {
-                    int y0 = pair * 2;
-                    byte* uv = dst + w * h + pair * w;
-                    for (int row = 0; row < 2; row++)
+                    for (int pair = pairStart; pair < pairEnd; pair++)
                     {
-                        int y = y0 + row;
-                        byte* yp = dst + y * w;
-                        byte* p; int step;
-                        switch (rot)
+                        int y0 = pair * 2;
+                        byte* uv = dst + w * h + pair * w;
+                        for (int row = 0; row < 2; row++)
                         {
-                            case 2: p = src + (sh - 1) * pitch + y * 4; step = -pitch; break;
-                            case 3: p = src + (sh - 1 - y) * pitch + (sw - 1) * 4; step = -4; break;
-                            case 4: p = src + (sw - 1 - y) * 4; step = pitch; break;
-                            default: p = src + y * pitch; step = 4; break;
-                        }
-                        for (int x = 0; x < w; x++, p += step)
-                        {
-                            int b = p[0], g = p[1], r = p[2];
-                            // BT.709 limited range
-                            yp[x] = (byte)(((47 * r + 157 * g + 16 * b + 128) >> 8) + 16);
-                            if (row == 0 && (x & 1) == 0)
+                            int y = y0 + row;
+                            byte* yp = dst + y * w;
+                            byte* p; int step;
+                            switch (rot)
                             {
-                                uv[x] = (byte)(((-26 * r - 86 * g + 112 * b + 128) >> 8) + 128);
-                                uv[x + 1] = (byte)(((112 * r - 102 * g - 10 * b + 128) >> 8) + 128);
+                                case 2: p = src + (sh - 1) * pitch + y * 4; step = -pitch; break;
+                                case 3: p = src + (sh - 1 - y) * pitch + (sw - 1) * 4; step = -4; break;
+                                default: p = src + (sw - 1 - y) * 4; step = pitch; break;
+                            }
+                            for (int x = 0; x < w; x++, p += step)
+                            {
+                                int b = p[0], g = p[1], r = p[2];
+                                yp[x] = (byte)(((47 * r + 157 * g + 16 * b + 128) >> 8) + 16);
+                                if (row == 0 && (x & 1) == 0)
+                                {
+                                    uv[x] = (byte)(((-26 * r - 86 * g + 112 * b + 128) >> 8) + 128);
+                                    uv[x + 1] = (byte)(((112 * r - 102 * g - 10 * b + 128) >> 8) + 128);
+                                }
                             }
                         }
                     }

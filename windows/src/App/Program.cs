@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -7,11 +8,13 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -23,7 +26,7 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("Sol Display")]
 [assembly: AssemblyProduct("Sol Display")]
 [assembly: AssemblyCompany("Sol Studio")]
-[assembly: AssemblyVersion("0.1.0.0")]
+[assembly: AssemblyVersion("1.0.0.0")]
 
 namespace SolDisplay.App
 {
@@ -60,6 +63,9 @@ namespace SolDisplay.App
     {
         public const int Port = 47820;
         private const string RunKey = "Software\\Microsoft\\Windows\\CurrentVersion\\Run", RunName = "SolDisplay";
+        private readonly string dataFolder;
+        private readonly X509Certificate2 identity;
+        private readonly string fingerprintHex;
         private readonly DeviceStore store;
         private readonly SecureServer server;
         private readonly Dictionary<string, int> connected = new Dictionary<string, int>();
@@ -70,11 +76,19 @@ namespace SolDisplay.App
         private readonly ExtraMonitor extra;
         private readonly DiscoveryResponder discovery;
         private DisplayTarget spareOutput;
+        private string lang;
+        private string localIp;
+        private QrTicket activeQr;
+        private DispatcherTimer qrTimer;
+        private bool updatingRes;
+        private string lastEvent = "";
 
         public MainWindow(string dataFolder, IPAddress listen, int port)
         {
+            this.dataFolder = dataFolder;
+            lang = LoadLanguage(dataFolder) ?? WinStrings.DetectSystemLanguage();
             Title = "Sol Display";
-            Width = 1000; Height = 720; MinWidth = 860; MinHeight = 560;
+            Width = 1040; Height = 740; MinWidth = 880; MinHeight = 580;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Theme.Apply(Resources, Theme.SystemIsDark());
             using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("MainWindow.xaml"))
@@ -85,27 +99,62 @@ namespace SolDisplay.App
             SetResourceReference(BackgroundProperty, "Page");
 
             store = new DeviceStore(dataFolder, null);
+            identity = PcIdentity.LoadOrCreate(dataFolder);
+            fingerprintHex = BitConverter.ToString(PcIdentity.Fingerprint(identity)).Replace("-", "").ToLowerInvariant();
             extra = new ExtraMonitor(dataFolder);
             extra.CleanUpAfterCrash();
+
             Get<Button>("Extend").Click += delegate { ToggleExtra(); };
-            server = new SecureServer(PcIdentity.LoadOrCreate(dataFolder), store, Approve, Serve, null);
-            RefreshDisplays();
-            RefreshDevices();
+            Get<Button>("InstallDriver").Click += delegate { ToggleVirtualDriver(); };
+            Get<Button>("QrToggle").Click += delegate { ToggleQr(); };
+            Get<Button>("QrRefresh").Click += delegate { RefreshQr(); };
+            Get<ComboBox>("ResolutionBox").SelectionChanged += OnResolutionChanged;
+
+            var langBox = Get<ComboBox>("LangBox");
+            foreach (var kv in WinStrings.Languages) langBox.Items.Add(new ComboBoxItem { Content = kv.Value, Tag = kv.Key });
+            SelectLanguageItem();
+            langBox.SelectionChanged += delegate
+            {
+                var item = langBox.SelectedItem as ComboBoxItem;
+                if (item != null && item.Tag is string && (string)item.Tag != lang)
+                {
+                    lang = (string)item.Tag;
+                    SaveLanguage(dataFolder, lang);
+                    ApplyLanguage();
+                }
+            };
+
+            server = new SecureServer(identity, store, Approve, Serve, null);
+            server.Log = delegate(string ev)
+            {
+                lastEvent = DateTime.Now.ToString("HH:mm:ss") + "  " + ev;
+                Dispatcher.BeginInvoke(new Action(delegate { Get<TextBlock>("EventDiag").Text = lastEvent; }));
+            };
+
             ShowAddress();
+            ApplyLanguage();
             try
             {
                 server.Start(listen, port);
                 if (!IPAddress.IsLoopback(listen)) discovery = DiscoveryResponder.TryStart(listen, DiscoveryResponder.DefaultPort, server.Port);
-                SetStatus("연결 대기 중", "Sun");
+                SetStatus(T("waiting"), "Sun");
             }
             catch (SocketException)
             {
-                SetStatus("포트 " + port + "을 다른 프로그램이 사용 중입니다", "Alert");
+                SetStatus(string.Format(T("port_busy"), port), "Alert");
             }
 
             Get<Button>("Copy").Click += delegate
             {
-                try { Clipboard.SetText(Get<TextBlock>("Address").Text); } catch (ExternalException) { }
+                try
+                {
+                    Clipboard.SetText(Get<TextBlock>("Address").Text);
+                    Get<Button>("Copy").Content = T("copied");
+                    var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.8) };
+                    t.Tick += delegate { t.Stop(); Get<Button>("Copy").Content = T("copy"); };
+                    t.Start();
+                }
+                catch (ExternalException) { }
             };
             var auto = Get<CheckBox>("AutoStart");
             using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) auto.IsChecked = k != null && k.GetValue(RunName) != null;
@@ -114,11 +163,54 @@ namespace SolDisplay.App
             SystemEvents.UserPreferenceChanged += OnPreferences;
         }
 
+        private string T(string key) { return WinStrings.Get(lang, key); }
+
+        private static string LoadLanguage(string folder)
+        {
+            string p = System.IO.Path.Combine(folder, "lang.txt");
+            if (!File.Exists(p)) return null;
+            string s = File.ReadAllText(p).Trim();
+            return s.Length > 0 ? s : null;
+        }
+
+        private static void SaveLanguage(string folder, string code)
+        {
+            try { Directory.CreateDirectory(folder); File.WriteAllText(System.IO.Path.Combine(folder, "lang.txt"), code); }
+            catch (IOException) { }
+        }
+
+        private void SelectLanguageItem()
+        {
+            var box = Get<ComboBox>("LangBox");
+            foreach (ComboBoxItem item in box.Items)
+                if (string.Equals(item.Tag as string, lang, StringComparison.OrdinalIgnoreCase)) { box.SelectedItem = item; break; }
+        }
+
+        private void ApplyLanguage()
+        {
+            FlowDirection = WinStrings.IsRtl(lang) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+            Get<TextBlock>("AddrLabel").Text = T("addr_label");
+            Get<Button>("Copy").Content = T("copy");
+            Get<Button>("QrToggle").Content = Get<Border>("QrPanel").Visibility == Visibility.Visible ? T("qr_hide") : T("qr_show");
+            Get<Button>("QrRefresh").Content = T("qr_refresh");
+            Get<TextBlock>("LeftNote").Text = T("left_note");
+            Get<TextBlock>("SecDisplay").Text = T("sec_display");
+            Get<TextBlock>("ResLabel").Text = T("res_label");
+            Get<TextBlock>("SecDevices").Text = T("sec_devices");
+            Get<TextBlock>("SecSettings").Text = T("sec_settings");
+            Get<CheckBox>("AutoStart").Content = T("autostart");
+            Get<TextBlock>("LangLabel").Text = T("lang_label");
+            Get<TextBlock>("DiagLabel").Text = T("diag_label");
+            if (localIp == null) Get<TextBlock>("Address").Text = T("no_net");
+            RefreshDisplays();
+            RefreshDevices();
+            UpdateConnections();
+        }
+
         private static ImageSource Picture(string name)
         {
             using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
-                return System.Windows.Media.Imaging.BitmapFrame.Create(s, System.Windows.Media.Imaging.BitmapCreateOptions.None,
-                    System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+                return BitmapFrame.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         }
 
         private T Get<T>(string name) where T : class { return (T)(object)view.FindName(name); }
@@ -138,14 +230,82 @@ namespace SolDisplay.App
 
         private void ShowAddress()
         {
-            // Prefer the adapter that has a gateway: that is the one sharing the phone's network.
             var address = NetworkInterface.GetAllNetworkInterfaces()
                 .Where(delegate(NetworkInterface n) { return n.OperationalStatus == OperationalStatus.Up && n.GetIPProperties().GatewayAddresses.Count > 0; })
                 .SelectMany(delegate(NetworkInterface n) { return n.GetIPProperties().UnicastAddresses; })
                 .Select(delegate(UnicastIPAddressInformation a) { return a.Address; })
                 .FirstOrDefault(delegate(IPAddress a) { return a.AddressFamily == AddressFamily.InterNetwork; });
-            Get<TextBlock>("Address").Text = address == null ? "네트워크 연결 없음" : address.ToString();
-            Get<Button>("Copy").IsEnabled = address != null;
+            localIp = address == null ? null : address.ToString();
+            Get<TextBlock>("Address").Text = localIp ?? T("no_net");
+            Get<Button>("Copy").IsEnabled = localIp != null;
+            Get<Button>("QrToggle").IsEnabled = localIp != null;
+        }
+
+        private void ToggleQr()
+        {
+            var panel = Get<Border>("QrPanel");
+            bool show = panel.Visibility != Visibility.Visible;
+            panel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            Get<Canvas>("HeroPicture").Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+            Get<Button>("QrToggle").Content = show ? T("qr_hide") : T("qr_show");
+            if (show) RefreshQr();
+            else if (qrTimer != null) qrTimer.Stop();
+        }
+
+        public void ShowQrForPreview(string exampleIp)
+        {
+            localIp = exampleIp;
+            Get<TextBlock>("Address").Text = exampleIp;
+            if (Get<Border>("QrPanel").Visibility != Visibility.Visible) ToggleQr();
+        }
+
+        private void RefreshQr()
+        {
+            if (localIp == null) return;
+            activeQr = server.NewQrTicket();
+            string secretB64 = Convert.ToBase64String(activeQr.Secret).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+            int p = server.Port > 0 ? server.Port : Port;
+            string payload = "soldisplay://pair?h=" + localIp + "&p=" + p + "&f=" + fingerprintHex + "&s=" + secretB64;
+            bool[,] matrix = QrCode.Encode(payload);
+            Get<Image>("QrImage").Source = RenderQrBitmap(matrix, 4);
+            UpdateQrCountdown();
+            if (qrTimer == null)
+            {
+                qrTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                qrTimer.Tick += delegate { UpdateQrCountdown(); };
+            }
+            qrTimer.Start();
+        }
+
+        private void UpdateQrCountdown()
+        {
+            if (activeQr == null) return;
+            int rem = (int)Math.Ceiling((activeQr.Expires - DateTimeOffset.UtcNow).TotalSeconds);
+            if (rem <= 0) { RefreshQr(); return; }
+            Get<TextBlock>("QrHint").Text = string.Format(T("qr_hint"), rem);
+        }
+
+        private static BitmapSource RenderQrBitmap(bool[,] m, int quiet)
+        {
+            int n = m.GetLength(0), total = n + quiet * 2, scale = Math.Max(4, 184 / total);
+            int px = total * scale, stride = px * 4;
+            var buf = new byte[px * stride];
+            for (int i = 0; i < buf.Length; i += 4) { buf[i] = 250; buf[i + 1] = 250; buf[i + 2] = 244; buf[i + 3] = 255; }
+            for (int r = 0; r < n; r++)
+                for (int c = 0; c < n; c++)
+                {
+                    if (!m[r, c]) continue;
+                    int y0 = (r + quiet) * scale, x0 = (c + quiet) * scale;
+                    for (int dy = 0; dy < scale; dy++)
+                        for (int dx = 0; dx < scale; dx++)
+                        {
+                            int idx = (y0 + dy) * stride + (x0 + dx) * 4;
+                            buf[idx] = 47; buf[idx + 1] = 38; buf[idx + 2] = 7; buf[idx + 3] = 255; // #07262F BGRA
+                        }
+                }
+            var bmp = BitmapSource.Create(px, px, 96, 96, PixelFormats.Bgra32, null, buf, stride);
+            bmp.Freeze();
+            return bmp;
         }
 
         private void RefreshDisplays()
@@ -156,7 +316,8 @@ namespace SolDisplay.App
             List<DisplayOutput> outputs;
             try { outputs = ScreenCapture.ListOutputs(); }
             catch (EngineException) { outputs = new List<DisplayOutput>(); }
-            bool haveVirtual = extra.IsActive || VirtualDisplay.IsActive();
+            string virtualDev = VirtualDisplay.ActiveDeviceName();
+            bool haveVirtual = extra.IsActive || virtualDev != null;
             if (outputs.Count > 0 && !outputs.Any(delegate(DisplayOutput o) { return o.DeviceName == selectedDisplay; }))
             {
                 var virtualOne = outputs.FirstOrDefault(delegate(DisplayOutput o) { return IsExtra(o.DeviceName); });
@@ -164,12 +325,50 @@ namespace SolDisplay.App
             }
             DrawMap(panel, outputs);
             Get<TextBlock>("ExtendNote").Text = haveVirtual
-                ? "확장 화면으로 창을 옮기면 휴대폰에 나타납니다. 바꾼 화면은 다음 연결부터 적용됩니다."
-                : spareOutput != null ? "확장 화면을 추가하면 휴대폰을 독립된 모니터로 사용할 수 있습니다."
-                : "이 PC에서는 지금 확장 화면을 만들 수 없어 화면 복제만 가능합니다. 바꾼 화면은 다음 연결부터 적용됩니다.";
+                ? T("note_ext_active")
+                : (spareOutput != null || FindDriverFolder() != null ? T("note_ext_ready") : T("note_ext_none"));
+            Get<TextBlock>("DriverDiag").Text = virtualDev != null
+                ? string.Format(T("diag_drv_ok"), virtualDev)
+                : T("diag_drv_no");
+            RefreshResolutionPicker();
         }
 
-        /// <summary>Shows the monitors where Windows has them, to scale, so the choice needs no explanation.</summary>
+        private void RefreshResolutionPicker()
+        {
+            var row = Get<DockPanel>("ResolutionRow");
+            var box = Get<ComboBox>("ResolutionBox");
+            if (selectedDisplay == null || !IsExtra(selectedDisplay))
+            {
+                row.Visibility = Visibility.Collapsed;
+                return;
+            }
+            var modes = DisplayModes.ListSupported(selectedDisplay);
+            var cur = DisplayModes.GetCurrent(selectedDisplay);
+            if (modes.Count == 0) { row.Visibility = Visibility.Collapsed; return; }
+            updatingRes = true;
+            try
+            {
+                box.Items.Clear();
+                foreach (var m in modes)
+                {
+                    var item = new ComboBoxItem { Content = m.Width + " × " + m.Height + " (" + m.Frequency + "Hz)", Tag = m };
+                    box.Items.Add(item);
+                    if (cur != null && cur.Width == m.Width && cur.Height == m.Height && cur.Frequency == m.Frequency)
+                        box.SelectedItem = item;
+                }
+                row.Visibility = Visibility.Visible;
+            }
+            finally { updatingRes = false; }
+        }
+
+        private void OnResolutionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (updatingRes || selectedDisplay == null) return;
+            var item = Get<ComboBox>("ResolutionBox").SelectedItem as ComboBoxItem;
+            var m = item == null ? null : item.Tag as DisplayModeInfo;
+            if (m != null) DisplayModes.TryApply(selectedDisplay, m.Width, m.Height, m.Frequency);
+        }
+
         private void DrawMap(Canvas map, List<DisplayOutput> outputs)
         {
             if (outputs.Count == 0) return;
@@ -180,33 +379,87 @@ namespace SolDisplay.App
             foreach (var o in outputs)
             {
                 string name = o.DeviceName;
-                string number = name.Substring(name.LastIndexOf('Y') + 1), role = IsExtra(name) ? "확장 화면" : "화면 복제";
+                string number = name.Substring(name.LastIndexOf('Y') + 1), role = IsExtra(name) ? T("role_ext") : T("role_dup");
                 var r = new RadioButton
                 {
                     GroupName = "display", IsChecked = name == selectedDisplay, Style = (Style)view.FindResource("Monitor"),
                     Width = Math.Max(20, o.Width * k - 8), Height = Math.Max(20, o.Height * k - 8), Content = number, Tag = role,
                     ToolTip = o.Width + " × " + o.Height
                 };
-                AutomationName(r, "화면 " + number + ", " + role + ", " + o.Width + " × " + o.Height);
+                AutomationName(r, number + ", " + role + ", " + o.Width + " × " + o.Height);
                 Canvas.SetLeft(r, (o.Left - left) * k + (map.Width - width * k) / 2 + 4);
                 Canvas.SetTop(r, (o.Top - top) * k + (map.Height - height * k) / 2 + 4);
-                r.Checked += delegate { selectedDisplay = name; };
+                r.Checked += delegate { selectedDisplay = name; RefreshResolutionPicker(); };
                 map.Children.Add(r);
             }
         }
 
         private bool IsExtra(string name) { return name == extra.DeviceName || VirtualDisplay.Owns(name); }
 
+        private static string FindDriverFolder()
+        {
+            string exeDir = System.IO.Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? ".";
+            string[] candidates =
+            {
+                System.IO.Path.Combine(exeDir, "driver", "x64"),
+                System.IO.Path.Combine(exeDir, "..", "windows", "driver", "x64"),
+            };
+            foreach (string c in candidates)
+                if (File.Exists(System.IO.Path.Combine(c, "MttVDD.inf"))) return System.IO.Path.GetFullPath(c);
+            return null;
+        }
+
         private void RefreshExtendButton()
         {
             var b = Get<Button>("Extend");
+            var drvBtn = Get<Button>("InstallDriver");
             if (!extra.IsActive)
             {
                 try { spareOutput = ForcedDisplay.FindOutput(); }
                 catch (EngineException) { spareOutput = null; }
             }
+            bool vddActive = VirtualDisplay.IsActive();
+            bool hasDriverFiles = FindDriverFolder() != null;
+            drvBtn.Visibility = (hasDriverFiles || vddActive) ? Visibility.Visible : Visibility.Collapsed;
+            drvBtn.Content = vddActive ? T("btn_drv_remove") : T("btn_drv_install");
+
             b.Visibility = extra.IsActive || spareOutput != null ? Visibility.Visible : Visibility.Collapsed;
-            b.Content = extra.IsActive ? "확장 화면 제거" : "확장 화면 추가";
+            b.Content = extra.IsActive ? T("btn_ext_rem") : T("btn_ext_add");
+        }
+
+        private void ToggleVirtualDriver()
+        {
+            string exeDir = System.IO.Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? ".";
+            string setup = System.IO.Path.Combine(exeDir, "DriverSetup.exe");
+            if (!File.Exists(setup)) return;
+            bool removing = VirtualDisplay.IsActive();
+            string drvDir = FindDriverFolder();
+            if (!removing && drvDir == null) return;
+
+            var btn = Get<Button>("InstallDriver");
+            btn.IsEnabled = false;
+            string log = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "sol-driver-" + Guid.NewGuid().ToString("N") + ".log");
+            string args = removing ? "remove - \"" + log + "\"" : "install \"" + drvDir + "\" \"" + log + "\"";
+            System.Threading.Tasks.Task.Factory.StartNew(delegate
+            {
+                string msg = "";
+                try
+                {
+                    var psi = new ProcessStartInfo(setup, args) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
+                    using (var p = Process.Start(psi))
+                    {
+                        if (p != null) p.WaitForExit(35000);
+                    }
+                    if (File.Exists(log)) { msg = File.ReadAllText(log).Trim(); File.Delete(log); }
+                }
+                catch (Exception ex) { msg = ex.Message; }
+                Dispatcher.BeginInvoke(new Action(delegate
+                {
+                    btn.IsEnabled = true;
+                    RefreshDisplays();
+                    if (!string.IsNullOrEmpty(msg)) Get<TextBlock>("EventDiag").Text = msg;
+                }));
+            });
         }
 
         private void ToggleExtra()
@@ -214,7 +467,6 @@ namespace SolDisplay.App
             var b = Get<Button>("Extend");
             b.IsEnabled = false;
             var output = spareOutput;
-            // Adding a monitor takes a second or two; keep the window responsive meanwhile.
             System.Threading.Tasks.Task.Factory.StartNew(delegate
             {
                 string error = null;
@@ -226,7 +478,7 @@ namespace SolDisplay.App
                     b.IsEnabled = true;
                     if (extra.IsActive) selectedDisplay = extra.DeviceName;
                     RefreshDisplays();
-                    if (error != null) Get<TextBlock>("ExtendNote").Text = "확장 화면을 변경하지 못했습니다. 다시 시도해 주세요. (" + error + ")";
+                    if (error != null) Get<TextBlock>("ExtendNote").Text = error;
                 }));
             });
         }
@@ -238,7 +490,7 @@ namespace SolDisplay.App
             var list = store.List().OrderByDescending(delegate(TrustedDevice d) { return d.LastSeenUnix; }).ToList();
             if (list.Count == 0)
             {
-                var empty = new TextBlock { Text = "아직 승인한 기기가 없습니다. 휴대폰 앱에서 이 PC를 선택하거나 왼쪽 주소를 입력해 주세요.", TextWrapping = TextWrapping.Wrap };
+                var empty = new TextBlock { Text = T("no_devices"), TextWrapping = TextWrapping.Wrap };
                 empty.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
                 panel.Children.Add(empty);
                 return;
@@ -249,20 +501,20 @@ namespace SolDisplay.App
                 bool live;
                 lock (connected) live = connected.ContainsKey(id);
                 var row = new DockPanel { Margin = new Thickness(0, 9, 0, 9) };
-                var remove = new Button { Content = "승인 철회", Style = (Style)view.FindResource("Plain"), Margin = new Thickness(12, 0, 0, 0) };
+                var remove = new Button { Content = T("revoke"), Style = (Style)view.FindResource("Plain"), Margin = new Thickness(12, 0, 0, 0) };
                 remove.SetResourceReference(ForegroundProperty, "Danger");
                 remove.Click += delegate { server.Revoke(id); RefreshDevices(); };
                 DockPanel.SetDock(remove, Dock.Right);
-                var input = new CheckBox { Content = "입력 허용", IsChecked = d.AllowInput, VerticalAlignment = VerticalAlignment.Center };
-                AutomationName(input, deviceName + " 입력 허용");
-                AutomationName(remove, deviceName + " 승인 철회");
+                var input = new CheckBox { Content = T("allow_input"), IsChecked = d.AllowInput, VerticalAlignment = VerticalAlignment.Center };
+                AutomationName(input, deviceName + " " + T("allow_input"));
+                AutomationName(remove, deviceName + " " + T("revoke"));
                 input.Click += delegate { store.SetInputAllowed(id, input.IsChecked == true); };
                 DockPanel.SetDock(input, Dock.Right);
                 var text = new StackPanel();
                 text.Children.Add(new TextBlock { Text = deviceName, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
                 var state = new TextBlock
                 {
-                    Text = live ? "화면 전송 중" : "승인 만료 " + DateTimeOffset.FromUnixTimeSeconds(d.ExpiresUnix).LocalDateTime.ToShortDateString()
+                    Text = live ? T("live") : string.Format(T("expires"), DateTimeOffset.FromUnixTimeSeconds(d.ExpiresUnix).LocalDateTime.ToShortDateString())
                 };
                 state.SetResourceReference(TextBlock.ForegroundProperty, live ? "Good" : "Muted");
                 text.Children.Add(state);
@@ -282,7 +534,7 @@ namespace SolDisplay.App
         {
             return (ApprovalResult)Dispatcher.Invoke(new Func<ApprovalResult>(delegate
             {
-                var w = new ApprovalWindow(request);
+                var w = new ApprovalWindow(request, lang);
                 w.ShowDialog();
                 return w.Result;
             }));
@@ -301,7 +553,10 @@ namespace SolDisplay.App
             Dispatcher.BeginInvoke(new Action(UpdateConnections));
             try
             {
-                new StreamSession(channel, display, 60, 12000000, delegate { return store.MayControlInput(device.Id); }).Run();
+                // Supports single-device (Free) and multi-device simultaneous streaming (Premium).
+                new StreamSession(channel, display, 60, 12000000,
+                    delegate { return store.MayControlInput(device.Id); },
+                    delegate(bool premium) { lock (connected) return premium || connected.Count <= 1; }).Run();
             }
             finally
             {
@@ -314,7 +569,7 @@ namespace SolDisplay.App
         {
             int n;
             lock (connected) n = connected.Count;
-            SetStatus(n == 0 ? "연결 대기 중" : "기기 " + n + "대에 화면 전송 중", n == 0 ? "Sun" : "Live");
+            SetStatus(n == 0 ? T("waiting") : string.Format(T("streaming"), n), n == 0 ? "Sun" : "Live");
             RefreshDevices();
         }
 
@@ -331,8 +586,8 @@ namespace SolDisplay.App
         {
             tray = new Forms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location), Text = "Sol Display", Visible = true };
             var menu = new Forms.ContextMenuStrip();
-            menu.Items.Add("열기", null, delegate { Reveal(); });
-            menu.Items.Add("종료", null, delegate { exiting = true; Close(); });
+            menu.Items.Add(T("tray_open"), null, delegate { Reveal(); });
+            menu.Items.Add(T("tray_exit"), null, delegate { exiting = true; Close(); });
             tray.ContextMenuStrip = menu;
             tray.DoubleClick += delegate { Reveal(); };
         }
@@ -347,17 +602,17 @@ namespace SolDisplay.App
 
         protected override void OnClosed(EventArgs e)
         {
+            if (qrTimer != null) qrTimer.Stop();
             SystemEvents.DisplaySettingsChanged -= OnDisplaysChanged;
             SystemEvents.UserPreferenceChanged -= OnPreferences;
             if (discovery != null) discovery.Dispose();
             server.Dispose();
-            try { extra.Remove(); } catch (EngineException) { } // the marker file makes the next start retry
+            try { extra.Remove(); } catch (EngineException) { }
             if (tray != null) tray.Dispose();
             base.OnClosed(e);
         }
     }
 
-    /// <summary>Owns the extra monitor and makes sure a crash cannot leave the output switched on.</summary>
     public sealed class ExtraMonitor
     {
         private const uint ForcedAtBoot = 4;
@@ -393,7 +648,6 @@ namespace SolDisplay.App
             }
         }
 
-        /// <summary>Only acts when our marker exists, so outputs forced by the user are never touched.</summary>
         public void CleanUpAfterCrash()
         {
             if (!File.Exists(marker)) return;
@@ -407,7 +661,6 @@ namespace SolDisplay.App
         }
     }
 
-    /// <summary>Finds displays that belong to the virtual display driver, not to a physical monitor.</summary>
     public static class VirtualDisplay
     {
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -433,21 +686,30 @@ namespace SolDisplay.App
             return false;
         }
 
-        public static bool IsActive()
+        public static string ActiveDeviceName()
         {
-            try { return ScreenCapture.ListOutputs().Any(delegate(DisplayOutput o) { return Owns(o.DeviceName); }); }
-            catch (EngineException) { return false; }
+            try
+            {
+                var found = ScreenCapture.ListOutputs().FirstOrDefault(delegate(DisplayOutput o) { return Owns(o.DeviceName); });
+                return found == null ? null : found.DeviceName;
+            }
+            catch (EngineException) { return null; }
         }
+
+        public static bool IsActive() { return ActiveDeviceName() != null; }
     }
 
     public sealed class ApprovalWindow : Window
     {
         public ApprovalResult Result = new ApprovalResult();
 
-        public ApprovalWindow(ApprovalRequest request)
+        public ApprovalWindow(ApprovalRequest request) : this(request, WinStrings.DetectSystemLanguage()) { }
+
+        public ApprovalWindow(ApprovalRequest request, string lang)
         {
-            Title = "Sol Display 연결 승인";
-            Width = 440; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize;
+            Title = WinStrings.Get(lang, "app_title");
+            FlowDirection = WinStrings.IsRtl(lang) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+            Width = 460; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Topmost = true;
             Theme.Apply(Resources, Theme.SystemIsDark());
@@ -457,21 +719,26 @@ namespace SolDisplay.App
             SetResourceReference(ForegroundProperty, "Ink");
             FontFamily = new FontFamily("Segoe UI, Malgun Gothic");
             FontSize = 14;
-            var p = new StackPanel { Margin = new Thickness(26) };
-            p.Children.Add(new TextBlock { Text = "이 기기에서 PC 화면을 보도록 허용할까요?", FontSize = 18, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
-            p.Children.Add(new TextBlock { Text = request.DeviceName + "  ·  " + request.Platform + "  ·  " + request.Address, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap });
+            var p = new StackPanel { Margin = new Thickness(28) };
+            p.Children.Add(new TextBlock { Text = WinStrings.Get(lang, "app_q"), FontSize = 18, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+            var meta = new TextBlock { Text = request.DeviceName + "  ·  " + request.Platform + "  ·  " + request.Address, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap };
+            meta.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+            p.Children.Add(meta);
             if (request.Code != null)
             {
-                p.Children.Add(new TextBlock { Text = request.Code.Insert(3, "  "), FontSize = 46, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 4) });
-                p.Children.Add(new TextBlock { Text = "휴대폰에 표시된 숫자와 같을 때만 허용해 주세요. 다르면 거부해야 합니다.", TextWrapping = TextWrapping.Wrap });
+                p.Children.Add(new TextBlock { Text = request.Code.Insert(3, "  "), FontSize = 46, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 6) });
+                p.Children.Add(new TextBlock { Text = WinStrings.Get(lang, "app_code_help"), TextWrapping = TextWrapping.Wrap });
             }
-            var input = new CheckBox { Content = "마우스와 키보드 입력도 허용", Margin = new Thickness(0, 18, 0, 0) };
+            else
+            {
+                p.Children.Add(new TextBlock { Text = WinStrings.Get(lang, "app_qr_help"), Margin = new Thickness(0, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
+            }
+            var input = new CheckBox { Content = WinStrings.Get(lang, "app_allow_input"), Margin = new Thickness(0, 18, 0, 0) };
             input.SetResourceReference(ForegroundProperty, "Ink");
             p.Children.Add(input);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 22, 0, 0) };
-            // Refusing is the default, so an unexpected Enter key cannot grant access.
-            var deny = new Button { Content = "거부", Padding = new Thickness(22, 8, 22, 8), IsDefault = true, IsCancel = true };
-            var allow = new Button { Content = "허용", Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(10, 0, 0, 0) };
+            var deny = new Button { Content = WinStrings.Get(lang, "deny"), Padding = new Thickness(22, 9, 22, 9), IsDefault = true, IsCancel = true };
+            var allow = new Button { Content = WinStrings.Get(lang, "allow"), Style = (Style)Resources["Primary"], Padding = new Thickness(24, 9, 24, 9), Margin = new Thickness(10, 0, 0, 0) };
             deny.Click += delegate { Close(); };
             allow.Click += delegate { Result = new ApprovalResult { Approved = true, AllowInput = input.IsChecked == true }; Close(); };
             buttons.Children.Add(deny);
@@ -497,7 +764,7 @@ namespace SolDisplay.App
             {
                 if (!first)
                 {
-                    MessageBox.Show("Sol Display가 이미 실행 중입니다. 작업 표시줄의 알림 영역에서 열 수 있습니다.", "Sol Display");
+                    MessageBox.Show(WinStrings.Get(WinStrings.DetectSystemLanguage(), "already_running"), "Sol Display");
                     return;
                 }
                 SetProcessDPIAware();

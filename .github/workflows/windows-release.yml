@@ -1,0 +1,33 @@
+name: Windows Host & Installer Release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (e.g. v1.0.0)
+        required: true
+        default: v1.0.0
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Windows Host, DriverSetup & Installer
+        shell: pwsh
+        working-directory: windows
+        run: .\build.ps1
+      - name: Run Windows Security & Discovery Tests
+        shell: pwsh
+        run: |
+          .\build\SecurityTests.exe
+          .\build\DiscoveryTest.exe
+      - name: Security & Secret Scan
+        shell: pwsh
+        run: python tools\security_scan.py build\SolDisplay.exe build\SolDisplaySetup.exe
+      - name: Upload Installer & SHA-256
+        uses: actions/upload-artifact@v4
+        with:
+          name: sol-display-windows-${{ inputs.tag }}
+          path: |
+            build/SolDisplaySetup.exe
+            build/SolDisplaySetup.exe.sha256

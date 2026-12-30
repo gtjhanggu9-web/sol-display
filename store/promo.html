@@ -1,56 +1,113 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><title>Store pictures</title>
-<!-- promo.html?n=1..5 renders one 1080x1920 store picture; n=6 is the 1024x500 feature graphic.
-     App screens come from build/shots, written by the app's own tests. -->
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Sol Display Store Pictures</title>
+<!-- promo.html?n=1..6&lang=ko..tr renders 1080x1920 store screenshots (n=1..5) and 1024x500 feature graphic (n=6). -->
 <style>
 *{box-sizing:border-box;margin:0}
-body{width:1080px;height:1920px;overflow:hidden;font-family:"Segoe UI","Malgun Gothic",sans-serif;word-break:keep-all}
+body{width:1080px;height:1920px;overflow:hidden;font-family:"Segoe UI","Malgun Gothic","Yu Gothic UI","Microsoft YaHei","Microsoft JhengHei","Tahoma",sans-serif;word-break:keep-all}
 section{display:none;position:relative;width:1080px;height:1920px;overflow:hidden;color:#f4fafa;background:linear-gradient(#17586a,#0c3b47 55%,#07262f)}
 .dawn{background:linear-gradient(#1b6c82,#5d9c9c 40%,#f9ae62 78%,#f07a45)}
 .sun{background:linear-gradient(#ffc45f,#ffa92e);color:#2b1a00}
 .paper{background:#eef3f3;color:#0b2229}
-h1{position:absolute;left:84px;right:60px;top:120px;font-size:98px;line-height:1.16;letter-spacing:-4px;font-weight:700}
-p{position:absolute;left:88px;right:120px;top:384px;font-size:41px;line-height:1.45;opacity:.9}
-.phone{position:absolute;border-radius:78px;padding:17px;background:linear-gradient(135deg,#41565c,#0a171b 45%,#1d2f34);box-shadow:inset 0 0 0 3px #8fa5aa88,0 60px 90px #03151b80}
-.phone img{display:block;width:100%;border-radius:62px}
-.land{border-radius:64px;padding:16px}.land img{border-radius:49px}
-.mon{position:absolute;border-radius:34px;padding:18px;background:linear-gradient(135deg,#3a4e54,#0a171b);box-shadow:inset 0 0 0 3px #8fa5aa77,0 50px 90px #03151b80}
-.mon>div{position:relative;border-radius:18px;overflow:hidden;width:100%;height:100%}
+h1{position:absolute;left:76px;right:76px;top:104px;font-size:84px;line-height:1.15;letter-spacing:-2.5px;font-weight:700}
+p{position:absolute;left:78px;right:78px;top:350px;font-size:38px;line-height:1.42;opacity:.92}
+[dir="rtl"] h1,[dir="rtl"] p{letter-spacing:0;text-align:right}
+.phone{position:absolute;border-radius:70px;padding:15px;background:linear-gradient(135deg,#41565c,#0a171b 45%,#1d2f34);box-shadow:inset 0 0 0 3px #8fa5aa88,0 44px 80px #03151b80}
+.phone img{display:block;width:100%;border-radius:56px}
+.land{border-radius:56px;padding:14px}.land img{border-radius:43px}
+.mon{position:absolute;border-radius:30px;padding:16px;background:linear-gradient(135deg,#3a4e54,#0a171b);box-shadow:inset 0 0 0 3px #8fa5aa77,0 44px 80px #03151b80}
+.mon>div{position:relative;border-radius:16px;overflow:hidden;width:100%;height:100%}
 .stand{position:absolute;background:linear-gradient(#6f8b92,#d3dfe1);clip-path:polygon(14% 0,86% 0,100% 100%,0 100%)}
-.foot{position:absolute;height:22px;border-radius:11px;background:#dce6e8;box-shadow:0 14px 20px #03151b55}
-.doc{position:absolute;background:#fff;border-radius:14px;color:#12262c;padding:44px 50px;box-shadow:0 20px 50px #07262f66}
-.doc b{display:block;font-size:44px;letter-spacing:-1px;margin-bottom:22px}.doc i{display:block;height:14px;border-radius:7px;background:#dbe5e6;margin:19px 0}
-.win{position:absolute;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 50px 90px #07262f55,0 0 0 2px #07262f1c}
-.win u{display:flex;height:50px;align-items:center;padding:0 22px;text-decoration:none;font-size:21px;color:#51666c;background:#f8fafa;justify-content:space-between}
+.foot{position:absolute;height:20px;border-radius:10px;background:#dce6e8;box-shadow:0 12px 18px #03151b55}
+.doc{position:absolute;background:#fff;border-radius:14px;color:#12262c;padding:38px 44px;box-shadow:0 20px 50px #07262f66}
+.doc b{display:block;font-size:40px;letter-spacing:-1px;margin-bottom:20px}.doc i{display:block;height:13px;border-radius:7px;background:#dbe5e6;margin:17px 0}
+.win{position:absolute;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 36px 72px #07262f50,0 0 0 2px #07262f18}
+.win u{display:flex;height:44px;align-items:center;padding:0 18px;text-decoration:none;font-size:18px;color:#51666c;background:#f8fafa;justify-content:space-between}
 .win img{display:block;width:100%}
 </style>
+
 <section id="s1" class="dawn">
-  <h1>휴대폰을 PC의<br>두 번째 모니터로</h1><p>창을 끌어다 옮기면 휴대폰에 나타납니다.</p>
-  <div class="mon" style="left:-330px;top:610px;width:1180px;height:690px"><div style="background:linear-gradient(#1b6c82,#6fa7a2 50%,#f9ae62)">
-    <div class="doc" style="left:390px;top:70px;width:660px;height:620px"><b>발표 원고</b><i></i><i style="width:92%"></i><i style="width:97%"></i><i style="width:64%"></i><i style="margin-top:52px"></i><i style="width:88%"></i><i style="width:95%"></i><i style="width:47%"></i></div></div></div>
-  <div class="stand" style="left:150px;top:1296px;width:230px;height:150px"></div><div class="foot" style="left:40px;top:1436px;width:450px"></div>
-  <div class="phone land" style="left:226px;top:1390px;width:800px"><img src="../build/shots/ko-dark-land-live.png"></div>
+  <h1 id="t1h"></h1><p id="t1p"></p>
+  <div class="mon" style="left:-240px;top:580px;width:1060px;height:620px"><div style="background:linear-gradient(#1b6c82,#6fa7a2 50%,#f9ae62)">
+    <div class="doc" style="left:330px;top:62px;width:620px;height:550px"><b id="docTitle"></b><i></i><i style="width:92%"></i><i style="width:97%"></i><i style="width:64%"></i><i style="margin-top:44px"></i><i style="width:88%"></i><i style="width:95%"></i><i style="width:47%"></i></div></div></div>
+  <div class="stand" style="left:170px;top:1196px;width:210px;height:136px"></div><div class="foot" style="left:70px;top:1322px;width:410px"></div>
+  <div class="phone land" style="left:196px;top:1360px;width:820px"><img id="img1" src="../build/shots/ko-dark-land-live.png"></div>
 </section>
+
 <section id="s2" class="paper">
-  <h1>같은 Wi-Fi라면<br>PC를 찾아 줍니다</h1><p style="opacity:.75">목록에서 PC를 누르면 바로 연결을 시작합니다.</p>
-  <div class="phone" style="left:150px;top:590px;width:780px"><img src="../build/shots/ko-light-phone-add.png"></div>
+  <h1 id="t2h"></h1><p id="t2p" style="opacity:.78"></p>
+  <div class="phone" style="left:165px;top:560px;width:750px"><img id="img2" src="../build/shots/ko-light-phone-add.png"></div>
 </section>
+
 <section id="s3">
-  <h1>숫자가 같을 때만<br>연결됩니다</h1><p>처음 보는 기기는 PC에서 허용해야 합니다.</p>
-  <div class="phone" style="left:84px;top:570px;width:640px"><img src="../build/shots/ko-light-phone-code.png"></div>
-  <div class="win" style="left:396px;top:760px;width:640px"><u><span>Sol Display 연결 승인</span><span>×</span></u><div style="padding:34px 36px 28px"><img src="../build/ui/approval.png"></div></div>
+  <h1 id="t3h"></h1><p id="t3p"></p>
+  <div class="phone" style="left:60px;top:650px;width:510px"><img id="img3" src="../build/shots/ko-light-phone-code.png"></div>
+  <div class="win" style="left:456px;top:560px;width:564px"><u><span id="appTitle">Sol Display</span><span>×</span></u><div style="padding:18px 20px"><img src="../build/ui/approval.png"></div></div>
 </section>
+
 <section id="s4" class="sun">
-  <h1>터치하고, 입력하고,<br>스크롤하세요</h1><p>PC에서 입력을 허용하면 화면을 누르거나 키보드로 글을 쓸 수 있습니다.</p>
-  <div class="phone land" style="left:-150px;top:660px;width:1130px"><img src="../build/shots/ko-dark-land-live.png"></div>
-  <div class="phone land" style="left:100px;top:1260px;width:1130px"><img src="../build/shots/ko-dark-land-keyboard.png"></div>
+  <h1 id="t4h"></h1><p id="t4p"></p>
+  <div class="phone land" style="left:60px;top:580px;width:960px"><img id="img4a" src="../build/shots/ko-dark-land-live.png"></div>
+  <div class="phone land" style="left:60px;top:1210px;width:960px"><img id="img4b" src="../build/shots/ko-dark-land-keyboard.png"></div>
 </section>
+
 <section id="s5" class="paper">
-  <h1>보낼 화면은<br>PC에서 고르세요</h1><p style="opacity:.75">기기마다 입력을 허용하거나 막고, 승인을 언제든 철회할 수 있습니다.</p>
-  <div class="win" style="left:84px;top:600px;width:1240px"><u><span>Sol Display</span></u><img src="../build/ui/main-light.png"></div>
-  <div class="win" style="left:-430px;top:1130px;width:1430px;background:#0a1519"><u style="background:#14252b;color:#9db2b7"><span></span><span>×</span></u><img src="../build/ui/main-dark.png"></div>
+  <h1 id="t5h"></h1><p id="t5p" style="opacity:.78"></p>
+  <div class="win" style="left:64px;top:540px;width:860px"><u><span>Sol Display</span><span>– □ ×</span></u><img src="../build/ui/main-light.png"></div>
+  <div class="win" style="left:156px;top:1185px;width:860px;background:#0a1519"><u style="background:#14252b;color:#9db2b7"><span>Sol Display</span><span>– □ ×</span></u><img src="../build/ui/main-dark.png"></div>
 </section>
+
 <section id="s6" class="dawn" style="width:1024px;height:500px">
-  <h1 style="left:56px;top:122px;font-size:54px;letter-spacing:-2px;right:auto">휴대폰을 PC의<br>두 번째 모니터로</h1><p style="left:58px;top:268px;font-size:27px">Sol Display</p>
-  <img src="../brand/two-screens.png" style="position:absolute;left:472px;top:116px;width:520px">
+  <h1 id="t6h" style="left:52px;top:114px;font-size:48px;letter-spacing:-1.5px;right:530px"></h1>
+  <p id="t6p" style="left:54px;top:292px;font-size:26px;right:530px">Sol Display</p>
+  <img src="../brand/two-screens.png" style="position:absolute;left:490px;top:112px;width:490px">
 </section>
-<script>document.getElementById('s'+(new URLSearchParams(location.search).get('n')||1)).style.display='block'</script></html>
+
+<script>
+const COPY = {
+  ko: ["휴대폰을 PC의\n보조 모니터로","Windows 확장 화면과 복제를 Wi-Fi로 선명하게 연결합니다.","QR과 자동 검색으로\n간편하게 연결","같은 Wi-Fi의 PC를 자동으로 찾거나 QR 코드로 즉시 연결합니다.","숫자가 같을 때만\n안전하게 연결","종단간 TLS 암호화와 PC 승인 후에만 화면을 전송합니다.","터치하고, 입력하고,\n스크롤하세요","직접 터치, 터치패드, 모바일 키보드와 PC 단축키를 지원합니다.","보낼 화면과 권한을\nPC에서 관리","기기마다 입력 권한을 켜고 끄며 언제든 승인을 철회하세요.","발표 원고","Sol Display 연결 승인"],
+  en: ["Turn your phone into\na second PC monitor","Extend or mirror your Windows desktop smoothly over Wi-Fi.","Find your PC or\nscan QR to connect","Auto-discover PCs on the same Wi-Fi or pair instantly with QR.","Encrypted and\napproved by you","End-to-end TLS encryption. New devices connect only when you approve.","Touch, type, and\nscroll naturally","Switch live between direct touch, trackpad, keyboard, and shortcuts.","Choose displays and\npermissions on PC","Control input access per device and revoke approval anytime.","Presentation","Sol Display Approval"],
+  ja: ["スマホをPCの\nサブモニターに","Windowsの拡張画面とミラーリングをWi-Fiで快適に。","QRと自動検索で\nかんたん接続","同じWi-FiのPCを自動検出し、QRコードでもすぐ接続できます。","番号一致で\n安全に接続","TLS暗号化通信とPC承認で、許可した端末だけ接続します。","タッチ・入力・\nスクロールに対応","直接タッチ、トラックパッド、キーボードとショートカットに対応。","画面と権限を\nPCで管理","端末ごとに入力許可を切り替え、いつでも承認を取り消せます。","発表資料","Sol Display 接続承認"],
+  zh_CN: ["把手机变成\n电脑副屏显示器","通过 Wi-Fi 流畅连接 Windows 扩展屏与镜像画面。","自动发现与\n扫码快速连接","同一 Wi-Fi 自动查找电脑，或扫描 QR 码即刻配对。","端到端加密\n仅限授权连接","TLS 加密直连，仅在电脑端核对批准后才会传输画面。","触控、输入、\n滚动自然流畅","支持直接触控、触控板、手机键盘与常用电脑快捷键。","在电脑端掌控\n屏幕与权限","按设备控制输入权限，随时一键撤销已授权设备。","演示文稿","Sol Display 连接批准"],
+  zh_TW: ["將手機化作\n電腦副螢幕","透過 Wi-Fi 流暢延伸或鏡像您的 Windows 桌面。","自動搜尋與\n掃碼即時連線","同一 Wi-Fi 自動找到電腦，或掃描 QR 碼快速配對。","端對端加密\n安全核准連線","TLS 加密直傳，須於電腦核對數字並核准後才傳輸畫面。","觸控、輸入、\n捲動自然順手","支援直接觸控、觸控板、行動鍵盤與電腦快捷鍵。","在電腦輕鬆管理\n畫面與權限","依裝置管理輸入權限，隨時撤銷已核准的裝置。","簡報文稿","Sol Display 連線核准"],
+  de: ["Dein Smartphone als\nzweiter PC-Monitor","Erweitere oder spiegle deinen Windows-Desktop über WLAN.","PC automatisch finden\noder QR scannen","Erkennt PCs im selben WLAN oder verbindet sofort per QR-Code.","Verschlüsselt und\nvon dir genehmigt","TLS-Verschlüsselung. Neue Geräte verbinden erst nach PC-Freigabe.","Tippen, schreiben\nund scrollen","Direkt-Touch, Trackpad, Tastatur und PC-Tastenkürzel.","Bildschirme und Rechte\nam PC steuern","Erlaube Eingaben pro Gerät und widerrufe Zugriffe jederzeit.","Präsentation","Sol Display Freigabe"],
+  fr: ["Votre téléphone en\nsecond écran PC","Étendez ou dupliquez votre bureau Windows via Wi-Fi.","Détection auto ou\nscan QR instantané","Trouve votre PC sur le même Wi-Fi ou connecte par QR code.","Chiffré et approuvé\npar vous seul","Chiffrement TLS local. Tout nouvel appareil exige votre accord sur PC.","Touchez, saisissez\net faites défiler","Tactile direct, pavé tactile, clavier et raccourcis PC.","Gérez écrans et\naccès sur votre PC","Activez la saisie par appareil et révoquez l'accès à tout moment.","Présentation","Approbation Sol Display"],
+  es: ["Convierte tu teléfono\nen segundo monitor","Extiende o duplica tu escritorio de Windows por Wi-Fi.","Búsqueda automática\no conexión por QR","Encuentra tu PC en el mismo Wi-Fi o escanea el código QR.","Cifrado y aprobado\nsolo por ti","Cifrado TLS local. Ningún dispositivo entra sin tu permiso en el PC.","Toca, escribe y\ndesplaza con fluidez","Toque directo, panel táctil, teclado móvil y atajos de PC.","Elige pantallas y\npermisos en tu PC","Controla la entrada por dispositivo y revoca accesos al instante.","Presentación","Aprobación Sol Display"],
+  it: ["Il tuo telefono come\nsecondo monitor PC","Estendi o duplica il desktop Windows via Wi-Fi.","Ricerca automatica\no scansione QR","Trova il PC sullo stesso Wi-Fi o connetti subito con QR.","Crittografato e\napprovato da te","Crittografia TLS locale. I nuovi dispositivi richiedono conferma sul PC.","Tocca, scrivi e\nscorri con facilità","Tocco diretto, trackpad, tastiera e scorciatoie PC.","Gestisci schermi e\npermessi dal PC","Gestisci l'input per ogni dispositivo e revoca l'accesso quando vuoi.","Presentazione","Approvazione Sol Display"],
+  pt: ["Seu celular como\nsegundo monitor PC","Estenda ou espelhe sua área de trabalho Windows via Wi-Fi.","Busca automática ou\nconexão por QR","Encontra seu PC no mesmo Wi-Fi ou pareia na hora com QR.","Criptografado e\naprovado por você","Criptografia TLS local. Novos dispositivos só entram com sua aprovação.","Toque, digite e\nrole naturalmente","Toque direto, trackpad, teclado e atalhos do PC.","Escolha telas e\npermissões no PC","Controle mouse e teclado por dispositivo e revogue quando quiser.","Apresentação","Aprovação Sol Display"],
+  nl: ["Je telefoon als\ntweede pc-monitor","Breid je Windows-bureaublad uit of spiegel via Wi-Fi.","Automatisch vinden\nof QR scannen","Vindt pc's op hetzelfde netwerk of verbindt direct via QR.","Versleuteld en door\njou goedgekeurd","Lokale TLS-versleuteling. Nieuwe apparaten vereisen goedkeuring op pc.","Tikken, typen en\nscrollen","Direct aanraken, trackpad, toetsenbord en sneltoetsen.","Beheer schermen en\nrechten op je pc","Beheer invoer per apparaat en trek toegang direct weer in.","Presentatie","Sol Display Goedkeuring"],
+  pl: ["Telefon jako drugi\nmonitor do PC","Rozszerz lub sklonuj pulpit Windows przez Wi-Fi.","Automatyczne wykrywanie\nlub kod QR","Znajdź PC w tej samej sieci Wi-Fi lub zeskanuj kod QR.","Szyfrowane i tylko\nza Twoją zgodą","Lokalne szyfrowanie TLS. Nowe urządzenia wymagają zgody na PC.","Dotykaj, pisz i\nprzewijaj swobodnie","Dotyk bezpośredni, touchpad, klawiatura i skróty PC.","Zarządzaj ekranami\ni uprawnieniami","Włączaj sterowanie dla każdego urządzenia i cofaj dostęp w każdej chwili.","Prezentacja","Zatwierdzenie Sol Display"],
+  ru: ["Смартфон как второй\nмонитор для ПК","Расширяйте или дублируйте экран Windows по Wi-Fi.","Автопоиск ПК или\nподключение по QR","Находит ПК в одной сети Wi-Fi или подключает по QR-коду.","Шифрование и\nподтверждение на ПК","Локальное шифрование TLS. Новые устройства требуют вашего одобрения.","Касания, ввод и\nплавная прокрутка","Прямое касание, тачпад, клавиатура и горячие клавиши ПК.","Выбор экрана и\nправ на ПК","Управляйте доступом к вводу для каждого устройства и отзывайте права.","Презентация","Подтверждение Sol Display"],
+  vi: ["Biến điện thoại thành\nmàn hình phụ cho PC","Mở rộng hoặc phản chiếu màn hình Windows mượt mà qua Wi-Fi.","Tự tìm PC hoặc\nquét mã QR","Tự động tìm PC cùng Wi-Fi hoặc kết nối nhanh qua mã QR.","Mã hóa đầu cuối\nvà xác nhận trên PC","Mã hóa TLS nội bộ. Thiết bị mới chỉ kết nối khi bạn phê duyệt.","Chạm, gõ phím và\ncuộn mượt mà","Hỗ trợ chạm trực tiếp, bàn di chuột, bàn phím và phím tắt PC.","Chọn màn hình và\nquyền ngay trên PC","Bật tắt quyền điều khiển theo từng thiết bị và thu hồi bất kỳ lúc nào.","Bài thuyết trình","Phê duyệt Sol Display"],
+  th: ["เปลี่ยนมือถือเป็น\nจอเสริมสำหรับพีซี","ขยายหรือสะท้อนหน้าจอ Windows ผ่าน Wi-Fi ได้อย่างลื่นไหล","ค้นหาพีซีอัตโนมัติ\nหรือสแกน QR","พบพีซีบน Wi-Fi เดียวกันอัตโนมัติ หรือเชื่อมต่อทันทีด้วย QR","เข้ารหัสปลอดภัย\nต้องอนุมัติบนพีซี","เข้ารหัส TLS โดยตรง เชื่อมต่อได้เมื่อคุณกดอนุญาตบนพีซีเท่านั้น","แตะ พิมพ์ และ\nเลื่อนได้อย่างอิสระ","รองรับทั้งแตะโดยตรง ทัชแพด คีย์บอร์ด และปุ่มลัดพีซี","เลือกจอและจัดการ\nสิทธิ์ได้จากพีซี","เปิดหรือปิดสิทธิ์ควบคุมแยกตามอุปกรณ์ และเพิกถอนได้ทุกเมื่อ","งานนำเสนอ","อนุมัติ Sol Display"],
+  id: ["Jadikan ponsel\nmonitor kedua PC","Perluas atau cerminkan layar Windows lewat Wi-Fi.","Cari PC otomatis\natau pindai QR","Temukan PC di Wi-Fi yang sama atau hubungkan cepat lewat QR.","Terenkripsi dan\nhanya atas izin Anda","Enkripsi TLS lokal. Perangkat baru hanya terhubung setelah disetujui.","Sentuh, ketik, dan\ngulir dengan mudah","Sentuh langsung, trackpad, keyboard, dan pintasan PC.","Atur layar dan izin\nlangsung di PC","Kelola izin kontrol per perangkat dan cabut kapan saja.","Presentasi","Persetujuan Sol Display"],
+  ms: ["Jadikan telefon\nmonitor kedua PC","Luaskan atau cerminkan skrin Windows melalui Wi-Fi.","Cari PC automatik\natau imbas QR","Cari PC di Wi-Fi sama secara automatik atau sambung pantas dengan QR.","Disulitkan dan\ndiluluskan anda","Penyulitan TLS tempatan. Peranti baharu perlu kelulusan pada PC.","Sentuh, taip dan\ntatal dengan lancar","Sentuh terus, pad sentuh, papan kekunci dan pintasan PC.","Pilih skrin dan\nkebenaran di PC","Kawal akses input setiap peranti dan batalkan bila-bila masa.","Pembentangan","Kelulusan Sol Display"],
+  hi: ["अपने फ़ोन को बनाएँ\nPC का दूसरा मॉनिटर","Wi-Fi से Windows स्क्रीन को विस्तारित या मिरर करें।","ऑटो खोज या\nQR से तुरंत जुड़ें","एक ही Wi-Fi पर PC खोजें या QR कोड स्कैन कर तुरंत कनेक्ट करें।","एन्क्रिप्टेड और\nआपकी अनुमति से","TLS एन्क्रिप्शन। नए डिवाइस केवल PC पर अनुमति मिलने पर ही जुड़ते हैं।","टच, टाइप और\nस्क्रॉल सहजता से","डायरेक्ट टच, ट्रैकपैड, कीबोर्ड और PC शॉर्टकट का समर्थन।","PC से स्क्रीन और\nअनुमतियाँ नियंत्रित करें","हर डिवाइस के लिए इनपुट अनुमति चुनें और कभी भी रद्द करें।","प्रस्तुति","Sol Display स्वीकृति"],
+  ar: ["حوّل هاتفك إلى\nشاشة ثانية للكمبيوتر","وسّع أو كرر شاشة Windows بسلاسة عبر Wi-Fi.","اكتشاف تلقائي أو\nمسح رمز QR","يعثر على الكمبيوتر في نفس شبكة Wi-Fi أو يتصل فوراً عبر QR.","اتصال مشفر\nبموافقتك فقط","تشفير TLS محلي. لا يتصل أي جهاز جديد إلا بعد موافقتك على الكمبيوتر.","المس واكتب\nومرّر بسلاسة","يدعم اللمس المباشر ولوحة اللمس ولوحة المفاتيح واختصارات الكمبيوتر.","تحكم بالشاشات\nوالصلاحيات من PC","فعّل التحكم لكل جهاز أو ألغِ الصلاحية في أي لحظة.","العرض التقديمي","موافقة Sol Display"],
+  tr: ["Telefonunu PC'nin\nikinci monitörü yap","Windows ekranını Wi-Fi üzerinden genişlet veya yansıt.","Otomatik bul veya\nQR kod ile bağlan","Aynı Wi-Fi'deki PC'leri otomatik bulur ya da QR ile anında eşleşir.","Şifreli ve yalnızca\nsenin onayınla","Yerel TLS şifreleme. Yeni cihazlar ancak PC'de onayladığında bağlanır.","Dokun, yaz ve\nrahatça kaydır","Doğrudan dokunma, dokunmatik yüzey, klavye ve PC kısayolları.","Ekranları ve izinleri\nPC'den yönet","Her cihaz için giriş iznini açıp kapat ve istediğin zaman iptal et.","Sunum","Sol Display Onayı"]
+};
+
+const p = new URLSearchParams(location.search);
+const n = p.get('n') || '1';
+const lang = COPY[p.get('lang')] ? p.get('lang') : 'ko';
+const c = COPY[lang];
+document.documentElement.lang = lang;
+document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+const setText = (id, s) => { const el = document.getElementById(id); if (el) el.innerHTML = s.replace(/\n/g, '<br>'); };
+setText('t1h', c[0]); setText('t1p', c[1]);
+setText('t2h', c[2]); setText('t2p', c[3]);
+setText('t3h', c[4]); setText('t3p', c[5]);
+setText('t4h', c[6]); setText('t4p', c[7]);
+setText('t5h', c[8]); setText('t5p', c[9]);
+setText('t6h', c[0]);
+setText('docTitle', c[10]);
+setText('appTitle', c[11]);
+
+// Use Korean phone screenshots for ko and English phone screenshots for global languages.
+const shotLang = lang === 'ko' ? 'ko' : 'en';
+document.getElementById('img1').src = `../build/shots/${shotLang}-dark-land-live.png`;
+document.getElementById('img2').src = `../build/shots/${shotLang}-light-phone-add.png`;
+document.getElementById('img3').src = `../build/shots/${shotLang}-light-phone-code.png`;
+document.getElementById('img4a').src = `../build/shots/${shotLang}-dark-land-live.png`;
+document.getElementById('img4b').src = `../build/shots/${shotLang}-dark-land-keyboard.png`;
+
+document.getElementById('s' + n).style.display = 'block';
+</script></html>
