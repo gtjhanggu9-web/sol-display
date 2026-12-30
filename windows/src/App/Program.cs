@@ -64,6 +64,8 @@ namespace SolDisplay.App
         private volatile string selectedDisplay;
         private Forms.NotifyIcon tray;
         private bool exiting;
+        private readonly ExtraMonitor extra;
+        private DisplayTarget spareOutput;
 
         public MainWindow(string dataFolder, IPAddress listen, int port)
         {
@@ -76,6 +78,9 @@ namespace SolDisplay.App
             SetResourceReference(BackgroundProperty, "Page");
 
             store = new DeviceStore(dataFolder, null);
+            extra = new ExtraMonitor(dataFolder);
+            extra.CleanUpAfterCrash();
+            Get<Button>("Extend").Click += delegate { ToggleExtra(); };
             server = new SecureServer(PcIdentity.LoadOrCreate(dataFolder), store, Approve, Serve, null);
             RefreshDisplays();
             RefreshDevices();
@@ -130,15 +135,16 @@ namespace SolDisplay.App
 
         private void RefreshDisplays()
         {
+            RefreshExtendButton();
             var panel = Get<StackPanel>("Displays");
             panel.Children.Clear();
             List<DisplayOutput> outputs;
             try { outputs = ScreenCapture.ListOutputs(); }
             catch (EngineException) { outputs = new List<DisplayOutput>(); }
-            bool haveVirtual = VirtualDisplay.IsActive();
+            bool haveVirtual = extra.IsActive || VirtualDisplay.IsActive();
             if (outputs.Count > 0 && !outputs.Any(delegate(DisplayOutput o) { return o.DeviceName == selectedDisplay; }))
             {
-                var virtualOne = outputs.FirstOrDefault(delegate(DisplayOutput o) { return VirtualDisplay.Owns(o.DeviceName); });
+                var virtualOne = outputs.FirstOrDefault(delegate(DisplayOutput o) { return IsExtra(o.DeviceName); });
                 selectedDisplay = (virtualOne ?? outputs[0]).DeviceName;
             }
             foreach (var o in outputs)
@@ -149,7 +155,7 @@ namespace SolDisplay.App
                     GroupName = "display", IsChecked = name == selectedDisplay, Margin = new Thickness(0, 5, 0, 5),
                     VerticalContentAlignment = VerticalAlignment.Center,
                     Content = "화면 " + name.Substring(name.LastIndexOf('Y') + 1) + "  ·  " + o.Width + " × " + o.Height
-                        + "  ·  " + (VirtualDisplay.Owns(name) ? "확장 화면" : "이 PC의 모니터 복제")
+                        + "  ·  " + (IsExtra(name) ? "확장 화면" : "이 PC의 모니터 복제")
                 };
                 r.SetResourceReference(ForegroundProperty, "Ink");
                 r.Checked += delegate { selectedDisplay = name; };
@@ -157,7 +163,44 @@ namespace SolDisplay.App
             }
             Get<TextBlock>("ExtendNote").Text = haveVirtual
                 ? "확장 화면으로 창을 옮기면 휴대폰에 나타납니다. 바꾼 화면은 다음 연결부터 적용됩니다."
-                : "확장 화면 드라이버가 설치되지 않아 지금은 화면 복제만 가능합니다. 바꾼 화면은 다음 연결부터 적용됩니다.";
+                : spareOutput != null ? "확장 화면을 추가하면 휴대폰을 독립된 모니터로 사용할 수 있습니다."
+                : "이 PC에서는 지금 확장 화면을 만들 수 없어 화면 복제만 가능합니다. 바꾼 화면은 다음 연결부터 적용됩니다.";
+        }
+
+        private bool IsExtra(string name) { return name == extra.DeviceName || VirtualDisplay.Owns(name); }
+
+        private void RefreshExtendButton()
+        {
+            var b = Get<Button>("Extend");
+            if (!extra.IsActive)
+            {
+                try { spareOutput = ForcedDisplay.FindOutput(); }
+                catch (EngineException) { spareOutput = null; }
+            }
+            b.Visibility = extra.IsActive || spareOutput != null ? Visibility.Visible : Visibility.Collapsed;
+            b.Content = extra.IsActive ? "확장 화면 제거" : "확장 화면 추가";
+        }
+
+        private void ToggleExtra()
+        {
+            var b = Get<Button>("Extend");
+            b.IsEnabled = false;
+            var output = spareOutput;
+            // Adding a monitor takes a second or two; keep the window responsive meanwhile.
+            System.Threading.Tasks.Task.Factory.StartNew(delegate
+            {
+                string error = null;
+                try { if (extra.IsActive) extra.Remove(); else extra.Add(output); }
+                catch (EngineException e) { error = e.Message; }
+                catch (InvalidOperationException e) { error = e.Message; }
+                Dispatcher.BeginInvoke(new Action(delegate
+                {
+                    b.IsEnabled = true;
+                    if (extra.IsActive) selectedDisplay = extra.DeviceName;
+                    RefreshDisplays();
+                    if (error != null) Get<TextBlock>("ExtendNote").Text = "확장 화면을 변경하지 못했습니다. 다시 시도해 주세요. (" + error + ")";
+                }));
+            });
         }
 
         private void RefreshDevices()
@@ -279,8 +322,59 @@ namespace SolDisplay.App
             SystemEvents.DisplaySettingsChanged -= OnDisplaysChanged;
             SystemEvents.UserPreferenceChanged -= OnPreferences;
             server.Dispose();
+            try { extra.Remove(); } catch (EngineException) { } // the marker file makes the next start retry
             if (tray != null) tray.Dispose();
             base.OnClosed(e);
+        }
+    }
+
+    /// <summary>Owns the extra monitor and makes sure a crash cannot leave the output switched on.</summary>
+    public sealed class ExtraMonitor
+    {
+        private const uint ForcedAtBoot = 4;
+        private readonly string marker;
+        private readonly object gate = new object();
+        private ForcedDisplay display;
+
+        public ExtraMonitor(string dataFolder) { marker = System.IO.Path.Combine(dataFolder, "extra-monitor.on"); }
+
+        public bool IsActive { get { return display != null; } }
+        public string DeviceName { get { var d = display; return d == null ? null : d.DeviceName; } }
+
+        public void Add(DisplayTarget output)
+        {
+            lock (gate)
+            {
+                if (display != null) return;
+                if (output == null) throw new InvalidOperationException("No output available");
+                File.WriteAllText(marker, "");
+                display = new ForcedDisplay(output, 1920, 1080);
+            }
+        }
+
+        public void Remove()
+        {
+            lock (gate)
+            {
+                if (display == null) return;
+                var d = display;
+                display = null;
+                d.Dispose();
+                File.Delete(marker);
+            }
+        }
+
+        /// <summary>Only acts when our marker exists, so outputs forced by the user are never touched.</summary>
+        public void CleanUpAfterCrash()
+        {
+            if (!File.Exists(marker)) return;
+            try
+            {
+                foreach (var t in DisplayTopology.List())
+                    if ((t.StatusFlags & ForcedAtBoot) != 0) ForcedDisplay.Force(t.Adapter, t.TargetId, false);
+                File.Delete(marker);
+            }
+            catch (EngineException) { }
         }
     }
 

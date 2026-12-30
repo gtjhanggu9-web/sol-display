@@ -63,6 +63,7 @@
       <Border Style="{StaticResource Panel}">
         <StackPanel>
           <StackPanel x:Name="Displays"/>
+          <Button x:Name="Extend" HorizontalAlignment="Left" Margin="0,12,0,0" Content="확장 화면 추가"/>
           <TextBlock x:Name="ExtendNote" Style="{StaticResource Quiet}" Margin="0,10,0,0"/>
         </StackPanel>
       </Border>

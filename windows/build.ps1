@@ -15,9 +15,9 @@ function Invoke-Compiler([string[]]$Arguments) {
 }
 
 Invoke-Compiler ($common + $wpf + '/target:winexe' + "/out:$out\SolDisplay.exe" + $core + "$PSScriptRoot\src\App\Program.cs")
-Invoke-Compiler ('/nologo', '/platform:x64', '/codepage:65001', "/out:$out\DriverSetupNew.exe", "$PSScriptRoot\src\DriverSetup\DriverSetup.cs")
+Invoke-Compiler ('/nologo', '/platform:x64', '/codepage:65001', "/out:$out\DriverSetup.exe", "$PSScriptRoot\src\DriverSetup\DriverSetup.cs")
 Invoke-Compiler ($common + $wpf + '/main:UiRender' + "/out:$out\UiRender.exe" + $core + "$PSScriptRoot\src\App\Program.cs" + "$PSScriptRoot\tests\UiRender.cs")
-foreach ($t in 'EngineBench', 'SecurityTests', 'StreamTest', 'DevHost') {
-    Invoke-Compiler ($common + "/out:$out\$t.exe" + $core + "$PSScriptRoot\tests\$t.cs")
+foreach ($t in 'EngineBench', 'SecurityTests', 'StreamTest', 'DevHost', 'ExtendTest', 'ExtendStreamTest', 'ListTargets') {
+    Invoke-Compiler ($common + '/r:System.Windows.Forms.dll' + '/r:System.Drawing.dll' + "/out:$out\$t.exe" + $core + "$PSScriptRoot\tests\$t.cs")
 }
 'Build OK'
