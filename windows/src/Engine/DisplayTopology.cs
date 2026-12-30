@@ -1,0 +1,123 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+
+namespace SolDisplay.Engine
+{
+    public sealed class DisplayTarget
+    {
+        public long Adapter;
+        public uint TargetId;
+        public string AdapterPath, MonitorName, SourceName;
+        public uint Technology, StatusFlags;
+        public bool Available, Active;
+        /// <summary>The graphics driver can light this output with no monitor attached.</summary>
+        public bool Forcible { get { return (StatusFlags & 2) != 0; } }
+
+        public override string ToString()
+        {
+            return string.Format("{0:X}:{1} {2} tech={3} available={4} active={5} forcible={6} flags=0x{7:X} {8} [{9}]",
+                Adapter, TargetId, SourceName, (int)Technology, Available, Active, Forcible, StatusFlags, MonitorName, AdapterPath);
+        }
+    }
+
+    /// <summary>Reads the Windows display topology through the documented CCD API. Changes nothing.</summary>
+    public static class DisplayTopology
+    {
+        [StructLayout(LayoutKind.Sequential, Pack = 4)]
+        internal struct Path
+        {
+            public long SourceAdapter; public uint SourceId, SourceMode, SourceStatus;
+            public long TargetAdapter; public uint TargetId, TargetMode, Technology, Rotation, Scaling;
+            public uint RefreshNum, RefreshDen, ScanLine; public int TargetAvailable; public uint TargetStatus;
+            public uint Flags;
+        }
+
+        [StructLayout(LayoutKind.Sequential, Pack = 4, Size = 64)]
+        internal struct Mode { public uint Type, Id; public long Adapter; public uint Width, Height, Format; public int X, Y; }
+
+        [StructLayout(LayoutKind.Sequential, Pack = 4, CharSet = CharSet.Unicode)]
+        private struct TargetName
+        {
+            public uint Type, Size; public long Adapter; public uint Id;
+            public uint Flags, Technology; public ushort Manufacturer, Product; public uint Connector;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string Friendly;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DevicePath;
+        }
+
+        [StructLayout(LayoutKind.Sequential, Pack = 4, CharSet = CharSet.Unicode)]
+        private struct SourceNameInfo
+        {
+            public uint Type, Size; public long Adapter; public uint Id;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Gdi;
+        }
+
+        [StructLayout(LayoutKind.Sequential, Pack = 4, CharSet = CharSet.Unicode)]
+        private struct AdapterNameInfo
+        {
+            public uint Type, Size; public long Adapter; public uint Id;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DevicePath;
+        }
+
+        [DllImport("user32.dll")] private static extern int GetDisplayConfigBufferSizes(uint flags, out uint paths, out uint modes);
+        [DllImport("user32.dll")]
+        private static extern int QueryDisplayConfig(uint flags, ref uint paths, [Out] Path[] p, ref uint modes, [Out] Mode[] m, IntPtr topology);
+        [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref TargetName info);
+        [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref SourceNameInfo info);
+        [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref AdapterNameInfo info);
+
+        internal static Path[] Query(uint flags, out Mode[] modes)
+        {
+            while (true)
+            {
+                uint np, nm;
+                Win32(GetDisplayConfigBufferSizes(flags, out np, out nm), "GetDisplayConfigBufferSizes");
+                var paths = new Path[np];
+                modes = new Mode[nm];
+                int e = QueryDisplayConfig(flags, ref np, paths, ref nm, modes, IntPtr.Zero);
+                if (e == 122) continue; // topology changed between the two calls
+                Win32(e, "QueryDisplayConfig");
+                Array.Resize(ref paths, (int)np);
+                Array.Resize(ref modes, (int)nm);
+                return paths;
+            }
+        }
+
+        private static void Win32(int error, string what)
+        {
+            if (error != 0) throw new EngineException(what, unchecked((int)0x80070000) | error);
+        }
+
+        /// <summary>Lists every output of every graphics adapter, connected or not.</summary>
+        public static List<DisplayTarget> List()
+        {
+            Mode[] modes;
+            var found = new Dictionary<string, DisplayTarget>();
+            foreach (Path p in Query(1, out modes))
+            {
+                string key = p.TargetAdapter + ":" + p.TargetId;
+                bool active = (p.Flags & 1) != 0;
+                DisplayTarget t;
+                if (!found.TryGetValue(key, out t))
+                {
+                    t = new DisplayTarget { Adapter = p.TargetAdapter, TargetId = p.TargetId };
+                    found[key] = t;
+                    var tn = new TargetName { Type = 2, Size = (uint)Marshal.SizeOf(typeof(TargetName)), Adapter = p.TargetAdapter, Id = p.TargetId };
+                    if (DisplayConfigGetDeviceInfo(ref tn) == 0) t.MonitorName = tn.Friendly;
+                    var an = new AdapterNameInfo { Type = 4, Size = (uint)Marshal.SizeOf(typeof(AdapterNameInfo)), Adapter = p.TargetAdapter };
+                    if (DisplayConfigGetDeviceInfo(ref an) == 0) t.AdapterPath = an.DevicePath;
+                }
+                t.Technology = p.Technology;
+                t.Available |= p.TargetAvailable != 0;
+                t.StatusFlags |= p.TargetStatus;
+                if (active)
+                {
+                    t.Active = true;
+                    var sn = new SourceNameInfo { Type = 1, Size = (uint)Marshal.SizeOf(typeof(SourceNameInfo)), Adapter = p.SourceAdapter, Id = p.SourceId };
+                    if (DisplayConfigGetDeviceInfo(ref sn) == 0) t.SourceName = sn.Gdi;
+                }
+            }
+            return new List<DisplayTarget>(found.Values);
+        }
+    }
+}

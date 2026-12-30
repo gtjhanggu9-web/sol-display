@@ -107,6 +107,11 @@ namespace SolDisplay.Engine
         private int cursorX, cursorY;
         private bool cursorVisible;
         private bool haveFrame;
+        private readonly System.Diagnostics.Stopwatch age = System.Diagnostics.Stopwatch.StartNew();
+        private GdiCapture gdi;
+
+        /// <summary>True when the graphics driver delivers no duplication frames and GDI is used instead.</summary>
+        public bool UsesFallback { get { return gdi != null; } }
 
         public DisplayOutput Output { get; private set; }
         /// <summary>Encoded size: H.264 4:2:0 needs even dimensions.</summary>
@@ -205,10 +210,16 @@ namespace SolDisplay.Engine
         public bool TryCapture(byte[] nv12, uint timeoutMs)
         {
             if (nv12.Length < Width * Height * 3 / 2) throw new ArgumentException("nv12 buffer too small");
+            if (gdi != null) return CaptureWithGdi(nv12, timeoutMs);
             FrameInfo info;
             IntPtr resource;
             int hr = Com.Fn<AcquireFn>(duplication, 8)(duplication, timeoutMs, out info, out resource);
-            if (hr == WaitTimeout) return false;
+            if (hr == WaitTimeout)
+            {
+                // Duplication always delivers one full frame first. Some older drivers never do on forced outputs.
+                if (!haveFrame && age.ElapsedMilliseconds > 500) gdi = new GdiCapture(Output);
+                return false;
+            }
             Com.Check(hr, "AcquireNextFrame");
             bool changed;
             try
@@ -271,6 +282,13 @@ namespace SolDisplay.Engine
             }
         }
 
+        private bool CaptureWithGdi(byte[] nv12, uint timeoutMs)
+        {
+            if (!gdi.TryGrab(timeoutMs)) return false;
+            ConvertPixels((byte*)gdi.Pixels, Output.Width * 4, Output.Width, Output.Height, 1, nv12);
+            return true;
+        }
+
         private void Convert(byte[] nv12)
         {
             Mapped m;
@@ -278,45 +296,47 @@ namespace SolDisplay.Engine
             try
             {
                 // The duplicated surface is unrotated; map output pixels back to it for portrait displays.
-                int w = Width, h = Height, pitch = (int)m.RowPitch, rot = Output.Rotation;
-                byte* src = (byte*)m.Data;
-                int sw = (int)stagingW, sh = (int)stagingH;
-                Parallel.For(0, h / 2, delegate(int pair)
-                {
-                    fixed (byte* dst = nv12)
-                    {
-                        int y0 = pair * 2;
-                        byte* uv = dst + w * h + pair * w;
-                        for (int row = 0; row < 2; row++)
-                        {
-                            int y = y0 + row;
-                            byte* yp = dst + y * w;
-                            byte* p; int step;
-                            switch (rot)
-                            {
-                                case 2: p = src + (sh - 1) * pitch + y * 4; step = -pitch;
-                                        p = src + (sh - 1) * pitch + y * 4; break;
-                                case 3: p = src + (sh - 1 - y) * pitch + (sw - 1) * 4; step = -4; break;
-                                case 4: p = src + (sw - 1 - y) * 4; step = pitch; break;
-                                default: p = src + y * pitch; step = 4; break;
-                            }
-                            for (int x = 0; x < w; x++, p += step)
-                            {
-                                int b = p[0], g = p[1], r = p[2];
-                                // BT.709 limited range
-                                yp[x] = (byte)(((47 * r + 157 * g + 16 * b + 128) >> 8) + 16);
-                                if (row == 0 && (x & 1) == 0)
-                                {
-                                    uv[x] = (byte)(((-26 * r - 86 * g + 112 * b + 128) >> 8) + 128);
-                                    uv[x + 1] = (byte)(((112 * r - 102 * g - 10 * b + 128) >> 8) + 128);
-                                }
-                            }
-                        }
-                    }
-                });
+                ConvertPixels((byte*)m.Data, (int)m.RowPitch, (int)stagingW, (int)stagingH, Output.Rotation, nv12);
             }
             finally { Com.Fn<UnmapFn>(context, 15)(context, staging, 0); }
             if (cursorVisible && cursor != null) DrawCursor(nv12);
+        }
+
+        private void ConvertPixels(byte* src, int pitch, int sw, int sh, int rot, byte[] nv12)
+        {
+            int w = Width, h = Height;
+            Parallel.For(0, h / 2, delegate(int pair)
+            {
+                fixed (byte* dst = nv12)
+                {
+                    int y0 = pair * 2;
+                    byte* uv = dst + w * h + pair * w;
+                    for (int row = 0; row < 2; row++)
+                    {
+                        int y = y0 + row;
+                        byte* yp = dst + y * w;
+                        byte* p; int step;
+                        switch (rot)
+                        {
+                            case 2: p = src + (sh - 1) * pitch + y * 4; step = -pitch; break;
+                            case 3: p = src + (sh - 1 - y) * pitch + (sw - 1) * 4; step = -4; break;
+                            case 4: p = src + (sw - 1 - y) * 4; step = pitch; break;
+                            default: p = src + y * pitch; step = 4; break;
+                        }
+                        for (int x = 0; x < w; x++, p += step)
+                        {
+                            int b = p[0], g = p[1], r = p[2];
+                            // BT.709 limited range
+                            yp[x] = (byte)(((47 * r + 157 * g + 16 * b + 128) >> 8) + 16);
+                            if (row == 0 && (x & 1) == 0)
+                            {
+                                uv[x] = (byte)(((-26 * r - 86 * g + 112 * b + 128) >> 8) + 128);
+                                uv[x + 1] = (byte)(((112 * r - 102 * g - 10 * b + 128) >> 8) + 128);
+                            }
+                        }
+                    }
+                }
+            });
         }
 
         private void DrawCursor(byte[] nv12)
@@ -378,6 +398,7 @@ namespace SolDisplay.Engine
 
         public void Dispose()
         {
+            if (gdi != null) { gdi.Dispose(); gdi = null; }
             Com.Release(ref staging);
             Com.Release(ref duplication);
             Com.Release(ref context);
