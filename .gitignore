@@ -1,0 +1,14 @@
+/build/
+
+# Credentials never belong in this repository
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.p8
+*.pem
+*.mobileprovision
+key.properties
+.env*
+*service-account*.json
+*service_account*.json
