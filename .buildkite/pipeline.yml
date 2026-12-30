@@ -1,0 +1,28 @@
+# Buildkite SOL STUDIO pipeline for Sol Display iOS (macOS agent) & Flutter verification
+steps:
+  - label: ":flutter: Analyze & Test (20 languages + Free/Premium + Promo)"
+    key: "test"
+    commands:
+      - cd mobile
+      - flutter pub get
+      - flutter analyze
+      - flutter test
+
+  - label: ":ios: Build iOS IPA (Sol Display)"
+    key: "ios-build"
+    depends_on: "test"
+    commands:
+      - cd mobile
+      - flutter pub get
+      - cd ios && pod install && cd ..
+      - |
+        if [ -n "${IOS_EXPORT_OPTIONS_PLIST:-}" ] && [ -f "${IOS_EXPORT_OPTIONS_PLIST}" ]; then
+          flutter build ipa --release --export-options-plist="${IOS_EXPORT_OPTIONS_PLIST}" \
+            --dart-define=ADMOB_IOS_APP_OPEN="${ADMOB_IOS_APP_OPEN:-}" \
+            --dart-define=ADMOB_IOS_BANNER="${ADMOB_IOS_BANNER:-}"
+        else
+          flutter build ios --release --no-codesign
+        fi
+    artifact_paths:
+      - "mobile/build/ios/ipa/*.ipa"
+      - "mobile/build/ios/iphoneos/Runner.app/**/*"
