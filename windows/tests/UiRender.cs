@@ -14,6 +14,10 @@ internal static class UiRender
     {
         var root = (FrameworkElement)w.Content;
         var size = new Size(width, height);
+        root.InvalidateMeasure();
+        root.InvalidateArrange();
+        Thickness m = root.Margin;
+        root.Width = width - m.Left - m.Right; if (!double.IsInfinity(height)) root.Height = height;
         root.Measure(size);
         double h = double.IsInfinity(height) ? root.DesiredSize.Height : height;
         root.Arrange(new Rect(0, 0, width, h));
@@ -22,7 +26,7 @@ internal static class UiRender
         using (var dc = page.RenderOpen())
         {
             dc.DrawRectangle(w.Background, null, new Rect(0, 0, width, h));
-            dc.DrawRectangle(new VisualBrush(root) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(0, 0, width, h));
+            dc.DrawRectangle(new VisualBrush(root) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(m.Left, m.Top, width - m.Left - m.Right, h - m.Top - m.Bottom));
         }
         var bmp = new RenderTargetBitmap((int)width, (int)h, 96, 96, PixelFormats.Pbgra32);
         bmp.Render(page);
@@ -42,10 +46,12 @@ internal static class UiRender
             store.Trust("1", "Galaxy Note9", "android", true);
             store.Trust("2", "iPhone XS", "ios", false);
             var w = new MainWindow(dir, IPAddress.Loopback, 0);
+            // Pictures must never show this PC's real address.
+            ((System.Windows.Controls.TextBlock)((FrameworkElement)w.Content).FindName("Address")).Text = "192.168.0.10";
             foreach (bool dark in new[] { false, true })
             {
                 Theme.Apply(w.Resources, dark);
-                Save(w, 720, 760, Path.Combine(args[0], dark ? "main-dark.png" : "main-light.png"));
+                Save(w, 1000, 700, Path.Combine(args[0], dark ? "main-dark.png" : "main-light.png"));
             }
             w.Close();
             var a = new ApprovalWindow(new ApprovalRequest { DeviceName = "Galaxy Note9", Platform = "android", Address = "192.168.0.20", Code = "482913" });

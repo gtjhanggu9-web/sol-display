@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicLong
 
 /** Decodes the PC's H.264 stream in hardware straight onto a Flutter texture. */
-class VideoPlugin(engine: FlutterEngine) {
+class VideoPlugin(engine: FlutterEngine, private val keepScreenOn: (Boolean) -> Unit) {
     private val textures = engine.renderer
     private val main = Handler(Looper.getMainLooper())
     private val thread = HandlerThread("sol-video").apply { start() }
@@ -47,6 +47,7 @@ class VideoPlugin(engine: FlutterEngine) {
                 }
                 "stop" -> { stop(); result.success(null) }
                 "rendered" -> result.success(rendered.get())
+                "deviceName" -> result.success(Build.MODEL)
                 else -> result.notImplemented()
             }
         }
@@ -73,6 +74,7 @@ class VideoPlugin(engine: FlutterEngine) {
             })
         }
         p.setSize(w, h)
+        keepScreenOn(true)
         worker.post {
             width = w
             height = h
@@ -156,6 +158,7 @@ class VideoPlugin(engine: FlutterEngine) {
     }
 
     private fun stop() {
+        keepScreenOn(false)
         val p = producer
         producer = null
         worker.post {

@@ -31,14 +31,17 @@ namespace SolDisplay.App
     {
         public static void Apply(ResourceDictionary r, bool dark)
         {
-            Set(r, "Page", dark ? "#121317" : "#F4F5F8");
-            Set(r, "Surface", dark ? "#1D1F26" : "#FFFFFF");
-            Set(r, "Control", dark ? "#2C2F39" : "#E8EAF1");
-            Set(r, "Ink", dark ? "#F2F3F7" : "#17181C");
-            Set(r, "Muted", dark ? "#A5A9B8" : "#5D6272");
-            Set(r, "Accent", dark ? "#8E9BFF" : "#4B5DFF");
-            Set(r, "Good", dark ? "#5BD08A" : "#1C8A4B");
-            Set(r, "Danger", dark ? "#FF8A8A" : "#B3261E");
+            Set(r, "Page", dark ? "#0A1519" : "#FFFFFF");
+            Set(r, "Surface", dark ? "#101E23" : "#F1F5F5");
+            Set(r, "Control", dark ? "#22373E" : "#DFE8E9");
+            Set(r, "Ink", dark ? "#EAF2F3" : "#0B2229");
+            Set(r, "Muted", dark ? "#9DB2B7" : "#51666C");
+            Set(r, "Accent", dark ? "#FFB238" : "#0F6275");
+            Set(r, "Sun", "#FFB238");
+            Set(r, "Live", "#7FE3C0");
+            Set(r, "Alert", "#FF9C8A");
+            Set(r, "Good", dark ? "#6FD3B0" : "#0F7A5A");
+            Set(r, "Danger", dark ? "#FF9C8A" : "#B3361F");
         }
 
         private static void Set(ResourceDictionary r, string key, string color)
@@ -65,16 +68,20 @@ namespace SolDisplay.App
         private Forms.NotifyIcon tray;
         private bool exiting;
         private readonly ExtraMonitor extra;
+        private readonly DiscoveryResponder discovery;
         private DisplayTarget spareOutput;
 
         public MainWindow(string dataFolder, IPAddress listen, int port)
         {
             Title = "Sol Display";
-            Width = 720; Height = 760; MinWidth = 520; MinHeight = 480;
+            Width = 1000; Height = 720; MinWidth = 860; MinHeight = 560;
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Theme.Apply(Resources, Theme.SystemIsDark());
             using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("MainWindow.xaml"))
                 view = (FrameworkElement)XamlReader.Load(s);
             Content = view;
+            Get<Image>("Picture").Source = Picture("two-screens.png");
+            Icon = Get<Image>("Mark").Source = Picture("mark.png");
             SetResourceReference(BackgroundProperty, "Page");
 
             store = new DeviceStore(dataFolder, null);
@@ -88,11 +95,12 @@ namespace SolDisplay.App
             try
             {
                 server.Start(listen, port);
-                SetStatus("연결 대기 중", "Good");
+                if (!IPAddress.IsLoopback(listen)) discovery = DiscoveryResponder.TryStart(listen, DiscoveryResponder.DefaultPort, server.Port);
+                SetStatus("연결 대기 중", "Sun");
             }
             catch (SocketException)
             {
-                SetStatus("포트 " + port + "을 다른 프로그램이 사용 중입니다", "Danger");
+                SetStatus("포트 " + port + "을 다른 프로그램이 사용 중입니다", "Alert");
             }
 
             Get<Button>("Copy").Click += delegate
@@ -104,6 +112,13 @@ namespace SolDisplay.App
             auto.Click += delegate { SetAutoStart(auto.IsChecked == true); };
             SystemEvents.DisplaySettingsChanged += OnDisplaysChanged;
             SystemEvents.UserPreferenceChanged += OnPreferences;
+        }
+
+        private static ImageSource Picture(string name)
+        {
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
+                return System.Windows.Media.Imaging.BitmapFrame.Create(s, System.Windows.Media.Imaging.BitmapCreateOptions.None,
+                    System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
         }
 
         private T Get<T>(string name) where T : class { return (T)(object)view.FindName(name); }
@@ -136,7 +151,7 @@ namespace SolDisplay.App
         private void RefreshDisplays()
         {
             RefreshExtendButton();
-            var panel = Get<StackPanel>("Displays");
+            var panel = Get<Canvas>("Displays");
             panel.Children.Clear();
             List<DisplayOutput> outputs;
             try { outputs = ScreenCapture.ListOutputs(); }
@@ -147,24 +162,37 @@ namespace SolDisplay.App
                 var virtualOne = outputs.FirstOrDefault(delegate(DisplayOutput o) { return IsExtra(o.DeviceName); });
                 selectedDisplay = (virtualOne ?? outputs[0]).DeviceName;
             }
-            foreach (var o in outputs)
-            {
-                string name = o.DeviceName;
-                var r = new RadioButton
-                {
-                    GroupName = "display", IsChecked = name == selectedDisplay, Margin = new Thickness(0, 5, 0, 5),
-                    VerticalContentAlignment = VerticalAlignment.Center,
-                    Content = "화면 " + name.Substring(name.LastIndexOf('Y') + 1) + "  ·  " + o.Width + " × " + o.Height
-                        + "  ·  " + (IsExtra(name) ? "확장 화면" : "이 PC의 모니터 복제")
-                };
-                r.SetResourceReference(ForegroundProperty, "Ink");
-                r.Checked += delegate { selectedDisplay = name; };
-                panel.Children.Add(r);
-            }
+            DrawMap(panel, outputs);
             Get<TextBlock>("ExtendNote").Text = haveVirtual
                 ? "확장 화면으로 창을 옮기면 휴대폰에 나타납니다. 바꾼 화면은 다음 연결부터 적용됩니다."
                 : spareOutput != null ? "확장 화면을 추가하면 휴대폰을 독립된 모니터로 사용할 수 있습니다."
                 : "이 PC에서는 지금 확장 화면을 만들 수 없어 화면 복제만 가능합니다. 바꾼 화면은 다음 연결부터 적용됩니다.";
+        }
+
+        /// <summary>Shows the monitors where Windows has them, to scale, so the choice needs no explanation.</summary>
+        private void DrawMap(Canvas map, List<DisplayOutput> outputs)
+        {
+            if (outputs.Count == 0) return;
+            double left = outputs.Min(delegate(DisplayOutput o) { return o.Left; }), top = outputs.Min(delegate(DisplayOutput o) { return o.Top; });
+            double width = outputs.Max(delegate(DisplayOutput o) { return o.Left + o.Width; }) - left;
+            double height = outputs.Max(delegate(DisplayOutput o) { return o.Top + o.Height; }) - top;
+            double k = Math.Min(map.Width / width, map.Height / height);
+            foreach (var o in outputs)
+            {
+                string name = o.DeviceName;
+                string number = name.Substring(name.LastIndexOf('Y') + 1), role = IsExtra(name) ? "확장 화면" : "화면 복제";
+                var r = new RadioButton
+                {
+                    GroupName = "display", IsChecked = name == selectedDisplay, Style = (Style)view.FindResource("Monitor"),
+                    Width = Math.Max(20, o.Width * k - 8), Height = Math.Max(20, o.Height * k - 8), Content = number, Tag = role,
+                    ToolTip = o.Width + " × " + o.Height
+                };
+                AutomationName(r, "화면 " + number + ", " + role + ", " + o.Width + " × " + o.Height);
+                Canvas.SetLeft(r, (o.Left - left) * k + (map.Width - width * k) / 2 + 4);
+                Canvas.SetTop(r, (o.Top - top) * k + (map.Height - height * k) / 2 + 4);
+                r.Checked += delegate { selectedDisplay = name; };
+                map.Children.Add(r);
+            }
         }
 
         private bool IsExtra(string name) { return name == extra.DeviceName || VirtualDisplay.Owns(name); }
@@ -210,7 +238,7 @@ namespace SolDisplay.App
             var list = store.List().OrderByDescending(delegate(TrustedDevice d) { return d.LastSeenUnix; }).ToList();
             if (list.Count == 0)
             {
-                var empty = new TextBlock { Text = "아직 승인한 기기가 없습니다. 휴대폰 앱에서 위 주소를 입력해 연결해 주세요.", TextWrapping = TextWrapping.Wrap };
+                var empty = new TextBlock { Text = "아직 승인한 기기가 없습니다. 휴대폰 앱에서 이 PC를 선택하거나 왼쪽 주소를 입력해 주세요.", TextWrapping = TextWrapping.Wrap };
                 empty.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
                 panel.Children.Add(empty);
                 return;
@@ -220,8 +248,8 @@ namespace SolDisplay.App
                 string id = d.Id, deviceName = d.Name;
                 bool live;
                 lock (connected) live = connected.ContainsKey(id);
-                var row = new DockPanel { Margin = new Thickness(0, 6, 0, 6) };
-                var remove = new Button { Content = "승인 철회", Margin = new Thickness(12, 0, 0, 0) };
+                var row = new DockPanel { Margin = new Thickness(0, 9, 0, 9) };
+                var remove = new Button { Content = "승인 철회", Style = (Style)view.FindResource("Plain"), Margin = new Thickness(12, 0, 0, 0) };
                 remove.SetResourceReference(ForegroundProperty, "Danger");
                 remove.Click += delegate { server.Revoke(id); RefreshDevices(); };
                 DockPanel.SetDock(remove, Dock.Right);
@@ -286,7 +314,7 @@ namespace SolDisplay.App
         {
             int n;
             lock (connected) n = connected.Count;
-            SetStatus(n == 0 ? "연결 대기 중" : "기기 " + n + "대에 화면 전송 중", "Good");
+            SetStatus(n == 0 ? "연결 대기 중" : "기기 " + n + "대에 화면 전송 중", n == 0 ? "Sun" : "Live");
             RefreshDevices();
         }
 
@@ -301,7 +329,7 @@ namespace SolDisplay.App
 
         public void EnableTray()
         {
-            tray = new Forms.NotifyIcon { Icon = System.Drawing.SystemIcons.Application, Text = "Sol Display", Visible = true };
+            tray = new Forms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location), Text = "Sol Display", Visible = true };
             var menu = new Forms.ContextMenuStrip();
             menu.Items.Add("열기", null, delegate { Reveal(); });
             menu.Items.Add("종료", null, delegate { exiting = true; Close(); });
@@ -321,6 +349,7 @@ namespace SolDisplay.App
         {
             SystemEvents.DisplaySettingsChanged -= OnDisplaysChanged;
             SystemEvents.UserPreferenceChanged -= OnPreferences;
+            if (discovery != null) discovery.Dispose();
             server.Dispose();
             try { extra.Remove(); } catch (EngineException) { } // the marker file makes the next start retry
             if (tray != null) tray.Dispose();
@@ -422,7 +451,9 @@ namespace SolDisplay.App
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Topmost = true;
             Theme.Apply(Resources, Theme.SystemIsDark());
-            SetResourceReference(BackgroundProperty, "Surface");
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("MainWindow.xaml"))
+                Resources.MergedDictionaries.Add(((FrameworkElement)XamlReader.Load(s)).Resources);
+            SetResourceReference(BackgroundProperty, "Page");
             SetResourceReference(ForegroundProperty, "Ink");
             FontFamily = new FontFamily("Segoe UI, Malgun Gothic");
             FontSize = 14;
@@ -431,7 +462,7 @@ namespace SolDisplay.App
             p.Children.Add(new TextBlock { Text = request.DeviceName + "  ·  " + request.Platform + "  ·  " + request.Address, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap });
             if (request.Code != null)
             {
-                p.Children.Add(new TextBlock { Text = request.Code, FontSize = 42, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 4) });
+                p.Children.Add(new TextBlock { Text = request.Code.Insert(3, "  "), FontSize = 46, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 4) });
                 p.Children.Add(new TextBlock { Text = "휴대폰에 표시된 숫자와 같을 때만 허용해 주세요. 다르면 거부해야 합니다.", TextWrapping = TextWrapping.Wrap });
             }
             var input = new CheckBox { Content = "마우스와 키보드 입력도 허용", Margin = new Thickness(0, 18, 0, 0) };

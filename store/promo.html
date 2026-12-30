@@ -1,0 +1,56 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Store pictures</title>
+<!-- promo.html?n=1..5 renders one 1080x1920 store picture; n=6 is the 1024x500 feature graphic.
+     App screens come from build/shots, written by the app's own tests. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1920px;overflow:hidden;font-family:"Segoe UI","Malgun Gothic",sans-serif;word-break:keep-all}
+section{display:none;position:relative;width:1080px;height:1920px;overflow:hidden;color:#f4fafa;background:linear-gradient(#17586a,#0c3b47 55%,#07262f)}
+.dawn{background:linear-gradient(#1b6c82,#5d9c9c 40%,#f9ae62 78%,#f07a45)}
+.sun{background:linear-gradient(#ffc45f,#ffa92e);color:#2b1a00}
+.paper{background:#eef3f3;color:#0b2229}
+h1{position:absolute;left:84px;right:60px;top:120px;font-size:98px;line-height:1.16;letter-spacing:-4px;font-weight:700}
+p{position:absolute;left:88px;right:120px;top:384px;font-size:41px;line-height:1.45;opacity:.9}
+.phone{position:absolute;border-radius:78px;padding:17px;background:linear-gradient(135deg,#41565c,#0a171b 45%,#1d2f34);box-shadow:inset 0 0 0 3px #8fa5aa88,0 60px 90px #03151b80}
+.phone img{display:block;width:100%;border-radius:62px}
+.land{border-radius:64px;padding:16px}.land img{border-radius:49px}
+.mon{position:absolute;border-radius:34px;padding:18px;background:linear-gradient(135deg,#3a4e54,#0a171b);box-shadow:inset 0 0 0 3px #8fa5aa77,0 50px 90px #03151b80}
+.mon>div{position:relative;border-radius:18px;overflow:hidden;width:100%;height:100%}
+.stand{position:absolute;background:linear-gradient(#6f8b92,#d3dfe1);clip-path:polygon(14% 0,86% 0,100% 100%,0 100%)}
+.foot{position:absolute;height:22px;border-radius:11px;background:#dce6e8;box-shadow:0 14px 20px #03151b55}
+.doc{position:absolute;background:#fff;border-radius:14px;color:#12262c;padding:44px 50px;box-shadow:0 20px 50px #07262f66}
+.doc b{display:block;font-size:44px;letter-spacing:-1px;margin-bottom:22px}.doc i{display:block;height:14px;border-radius:7px;background:#dbe5e6;margin:19px 0}
+.win{position:absolute;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 50px 90px #07262f55,0 0 0 2px #07262f1c}
+.win u{display:flex;height:50px;align-items:center;padding:0 22px;text-decoration:none;font-size:21px;color:#51666c;background:#f8fafa;justify-content:space-between}
+.win img{display:block;width:100%}
+</style>
+<section id="s1" class="dawn">
+  <h1>휴대폰을 PC의<br>두 번째 모니터로</h1><p>창을 끌어다 옮기면 휴대폰에 나타납니다.</p>
+  <div class="mon" style="left:-330px;top:610px;width:1180px;height:690px"><div style="background:linear-gradient(#1b6c82,#6fa7a2 50%,#f9ae62)">
+    <div class="doc" style="left:390px;top:70px;width:660px;height:620px"><b>발표 원고</b><i></i><i style="width:92%"></i><i style="width:97%"></i><i style="width:64%"></i><i style="margin-top:52px"></i><i style="width:88%"></i><i style="width:95%"></i><i style="width:47%"></i></div></div></div>
+  <div class="stand" style="left:150px;top:1296px;width:230px;height:150px"></div><div class="foot" style="left:40px;top:1436px;width:450px"></div>
+  <div class="phone land" style="left:226px;top:1390px;width:800px"><img src="../build/shots/ko-dark-land-live.png"></div>
+</section>
+<section id="s2" class="paper">
+  <h1>같은 Wi-Fi라면<br>PC를 찾아 줍니다</h1><p style="opacity:.75">목록에서 PC를 누르면 바로 연결을 시작합니다.</p>
+  <div class="phone" style="left:150px;top:590px;width:780px"><img src="../build/shots/ko-light-phone-add.png"></div>
+</section>
+<section id="s3">
+  <h1>숫자가 같을 때만<br>연결됩니다</h1><p>처음 보는 기기는 PC에서 허용해야 합니다.</p>
+  <div class="phone" style="left:84px;top:570px;width:640px"><img src="../build/shots/ko-light-phone-code.png"></div>
+  <div class="win" style="left:396px;top:760px;width:640px"><u><span>Sol Display 연결 승인</span><span>×</span></u><div style="padding:34px 36px 28px"><img src="../build/ui/approval.png"></div></div>
+</section>
+<section id="s4" class="sun">
+  <h1>터치하고, 입력하고,<br>스크롤하세요</h1><p>PC에서 입력을 허용하면 화면을 누르거나 키보드로 글을 쓸 수 있습니다.</p>
+  <div class="phone land" style="left:-150px;top:660px;width:1130px"><img src="../build/shots/ko-dark-land-live.png"></div>
+  <div class="phone land" style="left:100px;top:1260px;width:1130px"><img src="../build/shots/ko-dark-land-keyboard.png"></div>
+</section>
+<section id="s5" class="paper">
+  <h1>보낼 화면은<br>PC에서 고르세요</h1><p style="opacity:.75">기기마다 입력을 허용하거나 막고, 승인을 언제든 철회할 수 있습니다.</p>
+  <div class="win" style="left:84px;top:600px;width:1240px"><u><span>Sol Display</span></u><img src="../build/ui/main-light.png"></div>
+  <div class="win" style="left:-430px;top:1130px;width:1430px;background:#0a1519"><u style="background:#14252b;color:#9db2b7"><span></span><span>×</span></u><img src="../build/ui/main-dark.png"></div>
+</section>
+<section id="s6" class="dawn" style="width:1024px;height:500px">
+  <h1 style="left:56px;top:122px;font-size:54px;letter-spacing:-2px;right:auto">휴대폰을 PC의<br>두 번째 모니터로</h1><p style="left:58px;top:268px;font-size:27px">Sol Display</p>
+  <img src="../brand/two-screens.png" style="position:absolute;left:472px;top:116px;width:520px">
+</section>
+<script>document.getElementById('s'+(new URLSearchParams(location.search).get('n')||1)).style.display='block'</script></html>

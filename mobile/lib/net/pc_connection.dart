@@ -341,6 +341,7 @@ class PcConnection {
 
   void acknowledge(int sequence) => _send(1, {'t': 'ack', 'n': sequence});
   void requestKeyFrame() => _send(1, {'t': 'key'});
+  void setBitrate(int bitsPerSecond) => _send(1, {'t': 'bitrate', 'v': bitsPerSecond});
   void sendInput(Map<String, Object?> event) {
     if (inputAllowed) _send(2, event);
   }
