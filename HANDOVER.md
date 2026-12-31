@@ -45,6 +45,7 @@
 ### 5. iOS 빌드 (Buildkite)
 - 파이프라인 `https://buildkite.com/sol-studio/sol-display-ios`, 브랜치 `release/v1.0.0-finalize`, 환경변수 `RELEASE=1`. 스크립트는 `.buildkite/ios.sh`.
 - `RELEASE=1`은 서명한 뒤 **항상 App Store Connect에 업로드한다.** 업로드 없이 서명만 하는 방식은 없고, 그 IPA는 iPhone에 직접 설치할 수 없다. iPhone XS 확인은 업로드 후 TestFlight가 필요하다.
+- **미해결: GitHub iOS CI(macOS)가 `a7b488b`에서 테스트 1개 실패로 멈췄다**(40 통과, 1 실패, 2 건너뜀). 같은 커밋이 이 Windows PC에서는 41개 모두 통과했다. 어떤 테스트인지는 로그인해야 보이는 실행 로그에서 확인해야 하며 원인은 아직 모른다. iOS 컴파일 단계까지 가지 못했다. 최근 확인한 이전 실행 5건은 macOS 장비를 배정받지 못해 시작도 못 했으므로, 이번 수정 때문인지 원래 있던 문제인지 구분되지 않는다. `RELEASE=1` 전에 해결한다. 로그: `https://github.com/gtjhanggu9-web/sol-display/actions`
 - 서명 빌드는 아직 한 번도 시작하지 않았다. 서명과 업로드가 되는지 미확인이다. 무료 사용량을 먼저 확인하고 초과 결제는 하지 않는다.
 
 ### 6. AdMob
@@ -73,7 +74,7 @@
 - 앱 문구 번역은 원어민 검수를 받지 않았다.
 
 ### 11. 다음 순서
-1. 사용자에게 암호화 신고 선택을 받는다.
+1. 사용자에게 암호화 신고 선택을 받는다. GitHub iOS CI에서 실패한 테스트(5번)를 확인하고 고친다.
 2. 브라우저 잠금이 비면 Play 이미지 → 스토어 설정 → 구독 3종 → 앱 콘텐츠 → AdMob 유럽 메시지.
 3. 노트9 차례가 오면 유효한 빌드를 확인하고, 통과하면 AAB를 올려 제출한다.
 4. 암호화 답이 오면 `RELEASE=1` 빌드 → TestFlight로 iPhone XS 확인 → 제출.
