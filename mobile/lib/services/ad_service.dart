@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -21,6 +22,12 @@ class AdService {
   static const _prodIosAppOpen = String.fromEnvironment('ADMOB_IOS_APP_OPEN');
   static const _prodAndroidBanner = String.fromEnvironment('ADMOB_ANDROID_BANNER');
   static const _prodIosBanner = String.fromEnvironment('ADMOB_IOS_BANNER');
+
+  /// True once the consent rules allow ad requests and the SDK has started. No ad is requested before that.
+  static final ready = ValueNotifier<bool>(false);
+
+  /// True where the user must be able to change the ad consent later (Settings shows an entry).
+  static final privacyOptions = ValueNotifier<bool>(false);
 
   AdService(this._subs);
   final SubscriptionService _subs;
@@ -49,32 +56,58 @@ class AdService {
     if (_initialized || !(Platform.isAndroid || Platform.isIOS)) return;
     try {
       await _requestUmpConsent();
-      await MobileAds.instance.initialize();
-      _initialized = true;
-      if (!_subs.isAdFree) loadAppOpen();
+      await _applyConsent();
     } catch (_) {
-      _initialized = false;
+      ready.value = false;
     }
   }
 
-  Future<void> _requestUmpConsent() async {
-    final params = ConsentRequestParameters();
-    final completer = ValueNotifier<bool>(false);
+  /// Completes after the consent form, if one is required, has been answered.
+  Future<void> _requestUmpConsent() {
+    final done = Completer<void>();
+    void finish() {
+      if (!done.isCompleted) done.complete();
+    }
+
     ConsentInformation.instance.requestConsentInfoUpdate(
-      params,
-      () {
-        ConsentForm.loadAndShowConsentFormIfRequired((_) {
-          completer.value = true;
-        });
-      },
-      (_) {
-        completer.value = true;
-      },
+      ConsentRequestParameters(),
+      () => ConsentForm.loadAndShowConsentFormIfRequired((_) => finish()).catchError((_) => finish()),
+      (_) => finish(),
     );
+    return done.future;
+  }
+
+  Future<void> _applyConsent() async {
+    final info = ConsentInformation.instance;
+    privacyOptions.value =
+        await info.getPrivacyOptionsRequirementStatus() == PrivacyOptionsRequirementStatus.required;
+    if (!await info.canRequestAds()) {
+      ready.value = false;
+      _appOpen?.dispose();
+      _appOpen = null;
+      return;
+    }
+    if (!_initialized) {
+      await MobileAds.instance.initialize();
+      _initialized = true;
+    }
+    ready.value = true;
+    loadAppOpen();
+  }
+
+  Future<void> showPrivacyOptions() async {
+    try {
+      final done = Completer<void>();
+      await ConsentForm.showPrivacyOptionsForm((_) {
+        if (!done.isCompleted) done.complete();
+      });
+      await done.future;
+      await _applyConsent();
+    } catch (_) {}
   }
 
   void loadAppOpen() {
-    if (!_initialized || _subs.isAdFree || _appOpen != null) return;
+    if (!ready.value || _subs.isAdFree || _appOpen != null) return;
     AppOpenAd.load(
       adUnitId: appOpenUnitId,
       request: const AdRequest(),
@@ -86,7 +119,7 @@ class AdService {
   }
 
   void showAppOpenIfAvailable() {
-    if (!_initialized || _subs.isAdFree || _showingAppOpen) return;
+    if (!ready.value || _subs.isAdFree || _showingAppOpen) return;
     final ad = _appOpen;
     if (ad == null) {
       loadAppOpen();
@@ -132,11 +165,12 @@ class _SolBannerSlotState extends State<SolBannerSlot> {
   void initState() {
     super.initState();
     widget.subs.addListener(_sync);
+    AdService.ready.addListener(_sync);
     _sync();
   }
 
   void _sync() {
-    if (widget.subs.isAdFree || !(Platform.isAndroid || Platform.isIOS)) {
+    if (widget.subs.isAdFree || !AdService.ready.value || !(Platform.isAndroid || Platform.isIOS)) {
       _banner?.dispose();
       _banner = null;
       if (mounted && _loaded) setState(() => _loaded = false);
@@ -168,6 +202,7 @@ class _SolBannerSlotState extends State<SolBannerSlot> {
   @override
   void dispose() {
     widget.subs.removeListener(_sync);
+    AdService.ready.removeListener(_sync);
     _banner?.dispose();
     super.dispose();
   }

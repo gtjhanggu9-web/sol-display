@@ -21,11 +21,13 @@ class HomeScreen extends StatefulWidget {
     required this.store,
     this.subs,
     this.firebase,
+    this.ads,
   });
   final AppSettings settings;
   final PcStore store;
   final SubscriptionService? subs;
   final FirebaseService? firebase;
+  final AdService? ads;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -126,7 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
           tooltip: s['home.settings'],
           color: Sol.onLake,
           icon: const Icon(Icons.tune),
-          onPressed: () => _open(SettingsScreen(settings: widget.settings, subs: subs, firebase: widget.firebase)),
+          onPressed: () => _open(SettingsScreen(settings: widget.settings, subs: subs, firebase: widget.firebase, ads: widget.ads)),
         ),
       ]),
     );

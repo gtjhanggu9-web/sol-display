@@ -19,6 +19,7 @@ import 'package:sol_display/screens/qr_scan_screen.dart';
 import 'package:sol_display/screens/settings_screen.dart';
 import 'package:sol_display/screens/subscription_screen.dart';
 import 'package:sol_display/screens/welcome_screen.dart';
+import 'package:sol_display/services/ad_service.dart';
 import 'package:sol_display/services/firebase_service.dart';
 import 'package:sol_display/services/subscription_service.dart';
 import 'package:sol_display/strings.dart';
@@ -353,12 +354,27 @@ void main() {
     });
   });
 
+  testWidgets('ad privacy is offered only where consent rules require it', (t) async {
+    final settings = TestSettings()..language = 'en';
+    final subs = SubscriptionService();
+    addTearDown(() => AdService.privacyOptions.value = false);
+    expect(AdService.ready.value, isFalse, reason: 'no ad request before consent is known');
+    await show(t, SettingsScreen(settings: settings, subs: subs, ads: AdService(subs)), const Size(412, 4000), Brightness.light);
+    expect(find.byKey(const Key('ad-privacy')), findsNothing);
+    AdService.privacyOptions.value = true;
+    await t.pump();
+    expect(find.byKey(const Key('ad-privacy')), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
   // Real fonts per script, so that text widths match a phone. Languages without spaces may break anywhere.
   testWidgets('every language fits on a small phone', (t) async {
     const w = r'C:\Windows\Fonts';
     final roboto = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
     const scripts = {'ar': 'segoeui.ttf', 'hi': 'Nirmala.ttf', 'th': 'LeelawUI.ttf', 'ko': 'malgun.ttf', 'ja': 'YuGothM.ttc', 'zh_CN': 'msyh.ttc', 'zh_TW': 'msjh.ttc'};
     final broken = <String>[];
+    AdService.privacyOptions.value = true;
+    addTearDown(() => AdService.privacyOptions.value = false);
     for (final lang in Strings.languages.keys) {
       final files = scripts[lang] == null
           ? ['$roboto/Roboto-Regular.ttf', '$roboto/Roboto-Medium.ttf', '$roboto/Roboto-Bold.ttf']
@@ -375,7 +391,10 @@ void main() {
       final settings = TestSettings()..language = lang;
       final screens = <String, Widget Function()>{
         'subscription': () => SubscriptionScreen(settings: settings, subs: SubscriptionService(allowRemotePromo: true)),
-        'settings': () => SettingsScreen(settings: settings, subs: SubscriptionService()),
+        'settings': () {
+          final subs = SubscriptionService();
+          return SettingsScreen(settings: settings, subs: subs, ads: AdService(subs));
+        },
         'home': () => HomeScreen(settings: settings, store: MemoryStore(pcs)),
         'failed': () => LinkScreen(
             settings: settings,

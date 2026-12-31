@@ -11,13 +11,14 @@ import '../strings.dart';
 import 'subscription_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.settings, this.subs, this.firebase});
+  const SettingsScreen({super.key, required this.settings, this.subs, this.firebase, this.ads});
   final AppSettings settings;
   final SubscriptionService? subs;
   final FirebaseService? firebase;
+  final AdService? ads;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(listenable: settings, builder: _content);
+  Widget build(BuildContext context) => ListenableBuilder(listenable: Listenable.merge([settings, AdService.privacyOptions]), builder: _content);
 
   Widget _content(BuildContext context, Widget? _) {
     final s = settings.strings;
@@ -213,6 +214,15 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(child: Text(s['set.privacy'], style: quiet)),
         ]),
+        if (ads != null && AdService.privacyOptions.value)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              key: const Key('ad-privacy'),
+              onPressed: ads!.showPrivacyOptions,
+              child: Text(s['set.ads.privacy']),
+            ),
+          ),
       ]),
     );
   }

@@ -115,6 +115,7 @@ class _SolDisplayAppState extends State<SolDisplayApp> with WidgetsBindingObserv
                       store: widget.store,
                       subs: widget.subs,
                       firebase: widget.firebase,
+                      ads: widget.ads,
                     )
                   : WelcomeScreen(settings: widget.settings),
             ),

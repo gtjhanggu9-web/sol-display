@@ -2,6 +2,7 @@
 
 _TEXT = {
     "ja": """
+set.ads.privacy = 広告のプライバシー設定
 sub.nav = プレミアムとプラン
 sub.title = もっと鮮明に\\n自由な拡張画面
 sub.active = すべてのプレミアム機能と広告なしが有効です。
@@ -49,6 +50,7 @@ legal.privacy = プライバシーポリシー
 fail.multi_device_premium = 複数端末の同時接続はプレミアム機能です。
 """,
     "zh_CN": """
+set.ads.privacy = 广告隐私设置
 sub.nav = 高级版与订阅
 sub.title = 更清晰\\n更自由的扩展屏幕
 sub.active = 全部高级版功能和无广告模式已生效。
@@ -96,6 +98,7 @@ legal.privacy = 隐私政策
 fail.multi_device_premium = 多设备同时连接需要高级版。
 """,
     "zh_TW": """
+set.ads.privacy = 廣告隱私權設定
 sub.nav = 進階版與方案
 sub.title = 更清晰\\n更自由的延伸螢幕
 sub.active = 所有進階版功能與無廣告模式已啟用。
@@ -143,6 +146,7 @@ legal.privacy = 隱私權政策
 fail.multi_device_premium = 多裝置同時連線需要進階版。
 """,
     "de": """
+set.ads.privacy = Datenschutz für Werbung
 quality.balanced = Mittel
 sub.nav = Premium und Abos
 sub.title = Schärfer, flüssiger,\\nmehr Steuerung
@@ -225,6 +229,7 @@ fail.pc_outdated = Das PC-Programm ist veraltet. Aktualisiere es am PC.
 fail.closed = Die Verbindung wurde unterbrochen. Versuche es erneut.
 """,
     "fr": """
+set.ads.privacy = Confidentialité des pubs
 sub.nav = Premium et forfaits
 sub.title = Plus net, plus fluide,\\nplus de contrôle
 sub.active = Toutes les fonctions Premium et le mode sans pub sont actifs.
@@ -306,6 +311,7 @@ fail.pc_outdated = Le programme PC est obsolète. Mettez-le à jour sur le PC.
 fail.closed = La connexion a été interrompue. Réessayez.
 """,
     "es": """
+set.ads.privacy = Privacidad de los anuncios
 sub.nav = Premium y planes
 sub.title = Más nítido, más fluido,\\nmás control
 sub.active = Todas las funciones Premium y el modo sin anuncios están activos.
@@ -387,6 +393,7 @@ fail.pc_outdated = El programa del PC está desactualizado. Actualízalo en el P
 fail.closed = La conexión se interrumpió. Inténtalo de nuevo.
 """,
     "it": """
+set.ads.privacy = Privacy degli annunci
 sub.nav = Premium e piani
 sub.title = Più nitido, più fluido,\\npiù controllo
 sub.active = Tutte le funzioni Premium e la modalità senza annunci sono attive.
@@ -468,6 +475,7 @@ fail.pc_outdated = Il programma per PC non è aggiornato. Aggiornalo sul PC.
 fail.closed = La connessione è stata interrotta. Riprova.
 """,
     "pt": """
+set.ads.privacy = Privacidade dos anúncios
 sub.nav = Premium e planos
 sub.title = Mais nítido, mais fluido,\\nmais controle
 sub.active = Todos os recursos Premium e o modo sem anúncios estão ativos.
@@ -549,6 +557,7 @@ fail.pc_outdated = O programa do PC está desatualizado. Atualize-o no PC.
 fail.closed = A conexão foi interrompida. Tente novamente.
 """,
     "nl": """
+set.ads.privacy = Privacy van advertenties
 quality.balanced = Midden
 sub.nav = Premium en abonnementen
 sub.title = Scherper, vloeiender,\\nmeer bediening
@@ -631,6 +640,7 @@ fail.pc_outdated = Het pc-programma is verouderd. Werk het bij op de pc.
 fail.closed = De verbinding is onderbroken. Probeer het opnieuw.
 """,
     "pl": """
+set.ads.privacy = Prywatność reklam
 live.touch = Dotyk ekranu
 quality.balanced = Średnia
 sub.nav = Premium i plany
@@ -714,6 +724,7 @@ fail.pc_outdated = Program na PC jest nieaktualny. Zaktualizuj go na komputerze.
 fail.closed = Połączenie zostało przerwane. Spróbuj ponownie.
 """,
     "ru": """
+set.ads.privacy = Конфиденциальность рекламы
 theme.system = Авто
 sub.nav = Premium и подписки
 sub.title = Чётче, плавнее,\\nбольше управления
@@ -796,6 +807,7 @@ fail.pc_outdated = Программа на ПК устарела. Обновит
 fail.closed = Соединение прервано. Повторите попытку.
 """,
     "vi": """
+set.ads.privacy = Quyền riêng tư về quảng cáo
 sub.nav = Premium và gói đăng ký
 sub.title = Sắc nét hơn, mượt hơn,\\nđiều khiển nhiều hơn
 sub.active = Mọi tính năng Premium và chế độ không quảng cáo đang hoạt động.
@@ -877,6 +889,7 @@ fail.pc_outdated = Chương trình PC đã cũ. Hãy cập nhật trên PC.
 fail.closed = Kết nối bị gián đoạn. Hãy thử lại.
 """,
     "th": """
+set.ads.privacy = การตั้งค่าความเป็นส่วนตัวของโฆษณา
 sub.nav = พรีเมียมและแพ็กเกจ
 sub.title = คมชัดขึ้น ลื่นไหลขึ้น\\nควบคุมได้มากขึ้น
 sub.active = เปิดใช้งานฟีเจอร์พรีเมียมทั้งหมดและโหมดไม่มีโฆษณาแล้ว
@@ -958,6 +971,7 @@ fail.pc_outdated = โปรแกรมบนพีซีเป็นเวอ�
 fail.closed = การเชื่อมต่อถูกขัดจังหวะ กรุณาลองอีกครั้ง
 """,
     "id": """
+set.ads.privacy = Privasi iklan
 sub.nav = Premium & paket
 sub.title = Lebih tajam, lebih halus,\\nlebih banyak kontrol
 sub.active = Semua fitur Premium dan mode tanpa iklan aktif.
@@ -1039,6 +1053,7 @@ fail.pc_outdated = Program PC sudah usang. Perbarui di PC.
 fail.closed = Koneksi terputus. Coba lagi.
 """,
     "ms": """
+set.ads.privacy = Privasi iklan
 sub.nav = Premium & pelan
 sub.title = Lebih tajam, lebih lancar,\\nlebih banyak kawalan
 sub.active = Semua ciri Premium dan mod tanpa iklan aktif.
@@ -1120,6 +1135,7 @@ fail.pc_outdated = Program PC sudah lapuk. Kemas kini pada PC.
 fail.closed = Sambungan terganggu. Cuba lagi.
 """,
     "hi": """
+set.ads.privacy = विज्ञापन गोपनीयता सेटिंग्स
 sub.nav = प्रीमियम और प्लान
 sub.title = ज़्यादा शार्प, ज़्यादा स्मूद,\\nज़्यादा नियंत्रण
 sub.active = सभी प्रीमियम सुविधाएँ और विज्ञापन-मुक्त मोड सक्रिय हैं।
@@ -1201,6 +1217,7 @@ fail.pc_outdated = PC प्रोग्राम पुराना है। �
 fail.closed = कनेक्शन बीच में टूट गया। पुनः प्रयास करें।
 """,
     "ar": """
+set.ads.privacy = إعدادات خصوصية الإعلانات
 sub.nav = Premium والخطط
 sub.title = أوضح وأكثر سلاسة\\nومزيد من التحكم
 sub.active = جميع ميزات Premium ووضع بلا إعلانات نشطة.
@@ -1282,6 +1299,7 @@ fail.pc_outdated = برنامج الكمبيوتر قديم. حدّثه على �
 fail.closed = انقطع الاتصال. حاول مجدداً.
 """,
     "tr": """
+set.ads.privacy = Reklam gizlilik ayarları
 sub.nav = Premium ve planlar
 sub.title = Daha keskin, daha akıcı,\\ndaha fazla kontrol
 sub.active = Tüm Premium özellikler ve reklamsız mod etkin.
