@@ -103,7 +103,7 @@ void main() {
       await l.load();
     }
 
-    const w = r'C:\Windows\Fonts';
+    const w = String.fromEnvironment('SOL_FONTS', defaultValue: r'C:\Windows\Fonts');
     for (final family in ['Roboto', 'packages/material_ui/Roboto']) {
       await font(family, ['$w\\malgun.ttf', '$w\\malgunbd.ttf']);
     }
@@ -369,7 +369,7 @@ void main() {
 
   // Real fonts per script, so that text widths match a phone. Languages without spaces may break anywhere.
   testWidgets('every language fits on a small phone', (t) async {
-    const w = r'C:\Windows\Fonts';
+    const w = String.fromEnvironment('SOL_FONTS', defaultValue: r'C:\Windows\Fonts');
     final roboto = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
     const scripts = {'ar': 'segoeui.ttf', 'hi': 'Nirmala.ttf', 'th': 'LeelawUI.ttf', 'ko': 'malgun.ttf', 'ja': 'YuGothM.ttc', 'zh_CN': 'msyh.ttc', 'zh_TW': 'msjh.ttc'};
     final broken = <String>[];

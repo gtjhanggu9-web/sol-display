@@ -141,7 +141,11 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(child: Text(s['gesture.$key'], style: t.bodyLarge)),
               const SizedBox(width: 12),
-              Text(s['gesture.$key.do'], style: t.bodyLarge!.copyWith(color: c.onSurfaceVariant)),
+              // Short texts keep their width; long ones wrap instead of running off a narrow phone.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .4),
+                child: Text(s['gesture.$key.do'], textAlign: TextAlign.end, style: t.bodyLarge!.copyWith(color: c.onSurfaceVariant)),
+              ),
             ]),
           ),
         heading('set.look'),
