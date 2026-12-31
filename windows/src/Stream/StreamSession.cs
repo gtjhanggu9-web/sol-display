@@ -21,14 +21,17 @@ namespace SolDisplay.Streaming
         private readonly ManualResetEvent stop = new ManualResetEvent(false);
         private int bitrate, wantedBitrate, wantedFps;
         private bool keyFrameWanted = true, resend = true;
-        private volatile bool isPremium = true;
+        private volatile bool isPremium;
+        private volatile bool tierReceived;
         private volatile bool tierChanged;
+        private volatile DisplayOutput currentOutput;
         private long sentSeq, ackedSeq;
         private Exception failure;
         private DisplayModeInfo originalMode;
         private bool changedMode;
 
         public long FramesSent { get { return Interlocked.Read(ref sentSeq); } }
+        public long FramesAcknowledged { get { return Interlocked.Read(ref ackedSeq); } }
 
         public StreamSession(Channel channel, string displayName, int fps, int bitrate, Func<bool> mayControl)
             : this(channel, displayName, fps, bitrate, mayControl, null) { }
@@ -37,6 +40,7 @@ namespace SolDisplay.Streaming
         {
             this.channel = channel; deviceName = displayName; this.fps = wantedFps = fps; this.mayControl = mayControl;
             this.mayAllowTier = mayAllowTier;
+            isPremium = tierReceived = mayAllowTier == null;
             this.bitrate = wantedBitrate = bitrate;
         }
 
@@ -61,10 +65,20 @@ namespace SolDisplay.Streaming
                             if (input != null) { input.ReleaseAll(); input = null; }
                             continue;
                         }
-                        if (input == null) input = new InputInjector(FindDisplay());
+                        object kind;
+                        d.TryGetValue("k", out kind);
+                        if (!tierReceived || (!isPremium && !IsDirectTouch(d, kind as string))) continue;
+                        var output = currentOutput ?? FindDisplay();
+                        if (input == null) input = new InputInjector(output);
+                        else input.UpdateDisplay(output);
                         input.Handle(d);
                     }
-                    else if (m.Type == MessageType.Control) HandleControl(d);
+                    else if (m.Type == MessageType.Control)
+                    {
+                        bool hadPremium = isPremium;
+                        HandleControl(d);
+                        if (input != null && hadPremium && !isPremium) input.ReleaseAll();
+                    }
                     else throw new InvalidDataException("Unexpected message");
                 }
             }
@@ -72,13 +86,21 @@ namespace SolDisplay.Streaming
             {
                 stop.Set();
                 if (input != null) input.ReleaseAll();
-                video.Join(3000);
+                if (video.Join(3000)) stop.Dispose();
                 if (changedMode && originalMode != null)
                 {
                     try { DisplayModes.TryApply(deviceName, originalMode.Width, originalMode.Height, originalMode.Frequency); } catch { }
                 }
                 if (failure != null) Trace.WriteLine("video stopped: " + failure.GetType().Name);
             }
+        }
+
+        private static bool IsDirectTouch(Dictionary<string, object> input, string kind)
+        {
+            if (kind == "move") return true;
+            object button;
+            return (kind == "up" || (kind == "down" && input.ContainsKey("x"))) &&
+                input.TryGetValue("b", out button) && button is int && (int)button == 0;
         }
 
         private DisplayOutput FindDisplay()
@@ -143,6 +165,7 @@ namespace SolDisplay.Streaming
                             }
                             tierChanged = true;
                         }
+                        tierReceived = true;
                     }
                     break;
                 case "resolution":
@@ -151,8 +174,8 @@ namespace SolDisplay.Streaming
                     {
                         int tw = Convert.ToInt32(rw), th = Convert.ToInt32(rh);
                         int tf = d.TryGetValue("fps", out rf) && (rf is int || rf is long) ? Convert.ToInt32(rf) : 60;
-                        if (!isPremium && (tw > 1280 || th > 720 || tf > 30)) break;
-                        if (tw >= 800 && tw <= 3840 && th >= 600 && th <= 2160)
+                        if (!tierReceived || (!isPremium && (Math.Max(tw, th) > 1280 || Math.Min(tw, th) > 720 || tf > 30))) break;
+                        if (Math.Min(tw, th) >= 600 && Math.Min(tw, th) <= 2160 && Math.Max(tw, th) <= 3840)
                         {
                             if (!changedMode) originalMode = DisplayModes.GetCurrent(deviceName);
                             if (DisplayModes.TryApply(deviceName, tw, th, tf)) changedMode = true;
@@ -167,6 +190,7 @@ namespace SolDisplay.Streaming
         {
             try
             {
+                while (!tierReceived) if (stop.WaitOne(20)) return;
                 while (!stop.WaitOne(0))
                 {
                     try { StreamUntilDisplayChanges(); }
@@ -178,7 +202,7 @@ namespace SolDisplay.Streaming
                     catch (InvalidOperationException) { if (stop.WaitOne(500)) return; }
                 }
             }
-            catch (IOException e) { failure = e; }
+            catch (IOException e) { failure = e; channel.Dispose(); }
             catch (ObjectDisposedException e) { failure = e; }
             catch (Exception e) { failure = e; channel.Dispose(); }
         }
@@ -214,10 +238,13 @@ namespace SolDisplay.Streaming
             bool premiumSnapshot = isPremium;
             using (var capture = new ScreenCapture(deviceName))
             {
+                currentOutput = capture.Output;
                 int outW = capture.Width, outH = capture.Height;
-                if (!premiumSnapshot && (outW > 1280 || outH > 720))
+                int limitWidth = outW >= outH ? 1280 : 720;
+                int limitHeight = outW >= outH ? 720 : 1280;
+                if (!premiumSnapshot && (outW > limitWidth || outH > limitHeight))
                 {
-                    double scale = Math.Min(1280.0 / outW, 720.0 / outH);
+                    double scale = Math.Min((double)limitWidth / outW, (double)limitHeight / outH);
                     outW = Math.Max(2, ((int)(outW * scale)) & ~1);
                     outH = Math.Max(2, ((int)(outH * scale)) & ~1);
                 }
@@ -240,9 +267,18 @@ namespace SolDisplay.Streaming
                     var encNv12 = needScale ? new byte[outW * outH * 3 / 2] : srcNv12;
                     var clock = Stopwatch.StartNew();
                     double next = 0;
+                    long nextTopologyCheck = 0;
                     bool have = false, dirty = false;
                     while (!stop.WaitOne(0) && !tierChanged)
                     {
+                        if (clock.ElapsedMilliseconds >= nextTopologyCheck)
+                        {
+                            var output = FindDisplay();
+                            if (output.Width != capture.Output.Width || output.Height != capture.Output.Height ||
+                                output.Rotation != capture.Output.Rotation) return;
+                            currentOutput = output;
+                            nextTopologyCheck = clock.ElapsedMilliseconds + 500;
+                        }
                         if (capture.TryCapture(srcNv12, 12)) have = dirty = true;
                         bool key, again; int rate, curFps;
                         lock (gate)

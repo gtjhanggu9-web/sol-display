@@ -253,19 +253,24 @@ class DisplayScreenState extends State<DisplayScreen> {
                 runSpacing: 8,
                 children: [
                   for (final m in _modes.take(10))
-                    ChoiceChip(
-                      label: Text('${m.w}×${m.h} ${m.fps}Hz${(m.h > 720 || m.fps > 30) && !_isPremium ? ' · PRO' : ''}'),
-                      selected: m.w == _size.width.round() && m.h == _size.height.round(),
-                      onSelected: (_) {
-                        if (!_isPremium && (m.h > 720 || m.fps > 30)) {
+                    Builder(builder: (_) {
+                      final maxDim = m.w >= m.h ? m.w : m.h;
+                      final minDim = m.w >= m.h ? m.h : m.w;
+                      final isProMode = maxDim > 1280 || minDim > 720;
+                      return ChoiceChip(
+                        label: Text('${m.w}×${m.h} ${m.fps}Hz${isProMode && !_isPremium ? ' · PRO' : ''}'),
+                        selected: m.w == _size.width.round() && m.h == _size.height.round(),
+                        onSelected: (_) {
+                          if (!_isPremium && isProMode) {
+                            Navigator.of(ctx).pop();
+                            _openUpgrade();
+                            return;
+                          }
+                          _c.setResolution(m.w, m.h, fps: _isPremium ? m.fps : 30);
                           Navigator.of(ctx).pop();
-                          _openUpgrade();
-                          return;
-                        }
-                        _c.setResolution(m.w, m.h, fps: _isPremium ? m.fps : 30);
-                        Navigator.of(ctx).pop();
-                      },
-                    ),
+                        },
+                      );
+                    }),
                 ],
               ),
               const SizedBox(height: 18),

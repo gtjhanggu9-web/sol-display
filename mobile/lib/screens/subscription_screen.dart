@@ -206,73 +206,83 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     ),
                   ],
 
-                  // Promo code redemption card (zero hardcoded codes; verified via Firebase Remote Config)
-                  const SizedBox(height: 22),
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: const Color(0xCC07262F),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0x33A9C8CE)),
-                    ),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text(s['promo.title'], style: t.titleMedium!.copyWith(color: Sol.onLake)),
-                      const SizedBox(height: 6),
-                      Text(s['promo.body'], style: t.bodyMedium!.copyWith(color: Sol.onLakeQuiet, fontSize: 13)),
-                      const SizedBox(height: 12),
-                      if (subs.isPromoActive)
-                        OutlinedButton(
-                          onPressed: subs.clearPromo,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Sol.onLake,
-                            side: const BorderSide(color: Color(0x55A9C8CE)),
-                          ),
-                          child: Text(s['promo.clear']),
-                        )
-                      else
-                        Row(children: [
-                          Expanded(
-                            child: TextField(
-                              key: const Key('promo-input'),
-                              controller: _promoCtrl,
-                              autocorrect: false,
-                              enableSuggestions: false,
-                              style: const TextStyle(color: Sol.onLake),
-                              decoration: InputDecoration(
-                                isDense: true,
-                                hintText: s['promo.hint'],
-                                hintStyle: const TextStyle(color: Sol.onLakeQuiet),
-                                fillColor: Sol.lake,
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                              ),
-                              onSubmitted: (_) => _promoBusy ? null : _redeem(),
+                  // Android-only remote promo code card (zero hardcoded codes; verified via Firebase Remote Config).
+                  // On iOS, custom promo unlock is removed in favor of official Apple Subscriptions & Offer Codes.
+                  if (subs.allowRemotePromo) ...[
+                    const SizedBox(height: 22),
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: const Color(0xCC07262F),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0x33A9C8CE)),
+                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Text(s['promo.title'], style: t.titleMedium!.copyWith(color: Sol.onLake)),
+                        const SizedBox(height: 6),
+                        Text(s['promo.body'], style: t.bodyMedium!.copyWith(color: Sol.onLakeQuiet, fontSize: 13)),
+                        const SizedBox(height: 12),
+                        if (subs.isPromoActive)
+                          OutlinedButton(
+                            onPressed: subs.clearPromo,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Sol.onLake,
+                              side: const BorderSide(color: Color(0x55A9C8CE)),
                             ),
+                            child: Text(s['promo.clear']),
+                          )
+                        else
+                          Row(children: [
+                            Expanded(
+                              child: TextField(
+                                key: const Key('promo-input'),
+                                controller: _promoCtrl,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                style: const TextStyle(color: Sol.onLake),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  hintText: s['promo.hint'],
+                                  hintStyle: const TextStyle(color: Sol.onLakeQuiet),
+                                  fillColor: Sol.lake,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                                ),
+                                onSubmitted: (_) => _promoBusy ? null : _redeem(),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            FilledButton(
+                              key: const Key('promo-apply'),
+                              onPressed: _promoBusy ? null : _redeem,
+                              style: FilledButton.styleFrom(minimumSize: const Size(84, 48), padding: const EdgeInsets.symmetric(horizontal: 16)),
+                              child: _promoBusy
+                                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Sol.onSun))
+                                  : Text(s['promo.apply']),
+                            ),
+                          ]),
+                        if (_promoMsg != null) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            _promoMsg!,
+                            style: t.bodyMedium!.copyWith(color: _promoOk ? const Color(0xFF6FD3B0) : const Color(0xFFFF9C8A), fontSize: 13),
                           ),
-                          const SizedBox(width: 10),
-                          FilledButton(
-                            key: const Key('promo-apply'),
-                            onPressed: _promoBusy ? null : _redeem,
-                            style: FilledButton.styleFrom(minimumSize: const Size(84, 48), padding: const EdgeInsets.symmetric(horizontal: 16)),
-                            child: _promoBusy
-                                ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Sol.onSun))
-                                : Text(s['promo.apply']),
-                          ),
-                        ]),
-                      if (_promoMsg != null) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          _promoMsg!,
-                          style: t.bodyMedium!.copyWith(color: _promoOk ? const Color(0xFF6FD3B0) : const Color(0xFFFF9C8A), fontSize: 13),
-                        ),
-                      ],
-                    ]),
-                  ),
+                        ],
+                      ]),
+                    ),
+                  ],
 
                   const SizedBox(height: 16),
                   Wrap(
                     alignment: WrapAlignment.center,
                     spacing: 8,
                     children: [
+                      if (Platform.isIOS)
+                        TextButton(
+                          key: const Key('ios-offer-code'),
+                          onPressed: subs.isBusy ? null : subs.presentIosOfferCodeSheet,
+                          style: TextButton.styleFrom(foregroundColor: Sol.sun),
+                          child: Text(s['promo.title']),
+                        ),
                       TextButton(
                         onPressed: subs.isBusy ? null : subs.restore,
                         style: TextButton.styleFrom(foregroundColor: Sol.onLake),

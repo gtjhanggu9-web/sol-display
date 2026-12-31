@@ -424,6 +424,25 @@ void main() {
     await subs.clearPromo();
     expect(subs.isPremium, isFalse);
     expect(subs.isAdFree, isFalse);
+
+    // iOS policy: custom remote promo unlock is disabled on iOS (Apple Subscriptions & Offer Codes only).
+    final iosSubs = SubscriptionService(allowRemotePromo: false);
+    expect(await iosSubs.redeemPromoCode('synthetic-test-code', overrideConfig: cfg), 'promo_disabled');
+    expect(iosSubs.isPremium, isFalse);
+    expect(iosSubs.isPromoActive, isFalse);
+  });
+
+  testWidgets('iOS hides custom promo input while Android shows it', (t) async {
+    final settings = TestSettings()..language = 'ko';
+    final iosSubs = SubscriptionService(allowRemotePromo: false);
+    await show(t, SubscriptionScreen(settings: settings, subs: iosSubs), const Size(412, 2000), Brightness.dark);
+    expect(find.byKey(const Key('promo-input')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+
+    final androidSubs = SubscriptionService(allowRemotePromo: true);
+    await show(t, SubscriptionScreen(settings: settings, subs: androidSubs), const Size(412, 2000), Brightness.dark);
+    expect(find.byKey(const Key('promo-input')), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
   });
 
   testWidgets('Arabic RTL and SubscriptionScreen render without overflow', (t) async {

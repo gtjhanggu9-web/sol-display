@@ -13,3 +13,5 @@ key.properties
 .env*
 *service-account*.json
 *service_account*.json
+mobile/android/app/google-services.json
+mobile/ios/Runner/GoogleService-Info.plist

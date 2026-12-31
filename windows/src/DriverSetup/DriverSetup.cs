@@ -11,14 +11,14 @@ using System.Threading;
 /// <summary>
 /// Installs, verifies, or removes the SignPath-signed Virtual Display Driver (MttVDD v24.12.24, MIT)
 /// through the standard Windows PnP SetupAPI. Windows verifies the signature; nothing is bypassed.
-/// Also removes incompatible v26+ driver packages whose INF DriverVer >= 21 fails IndirectKmd
-/// validation (0xC0000182 / Code 31) on Windows 10 22H2.
 ///
 /// Usage: DriverSetup install <folder> [log] | remove - [log] | purge - [log] | status - [log]
 /// </summary>
 internal static class DriverSetup
 {
     private const string HardwareId = "Root\\MttVDD";
+    private const string FriendlyName = "Sol Display Virtual Display";
+    private const uint SpdrpFriendlyName = 12;
     private const string ConfigFolder = "C:\\VirtualDisplayDriver";
     private static Guid displayClass = new Guid("4D36E968-E325-11CE-BFC1-08002BE10318");
 
@@ -73,7 +73,7 @@ internal static class DriverSetup
     private sealed class DeviceMatch { public uint Problem; public uint Status; }
 
     /// <summary>Finds our MttVDD PnP devices, optionally removing them.</summary>
-    private static List<DeviceMatch> Find(bool remove, ref bool reboot)
+    private static List<DeviceMatch> Find(bool remove, ref bool reboot, bool ownedOnly = true)
     {
         var matches = new List<DeviceMatch>();
         IntPtr set = SetupDiGetClassDevsW(ref displayClass, IntPtr.Zero, IntPtr.Zero, 0);
@@ -88,6 +88,8 @@ internal static class DriverSetup
                 if (!SetupDiGetDeviceRegistryPropertyW(set, ref info, 1, out type, data, (uint)data.Length, out size)) continue;
                 string ids = Encoding.Unicode.GetString(data, 0, (int)size);
                 if (Array.FindIndex(ids.Split('\0'), delegate(string s) { return s.Equals(HardwareId, StringComparison.OrdinalIgnoreCase); }) < 0) continue;
+                if (ownedOnly && (!SetupDiGetDeviceRegistryPropertyW(set, ref info, SpdrpFriendlyName, out type, data, (uint)data.Length, out size) ||
+                    Encoding.Unicode.GetString(data, 0, (int)size).TrimEnd('\0') != FriendlyName)) continue;
                 uint st = 0, prob = 0;
                 CM_Get_DevNode_Status(out st, out prob, info.DevInst, 0);
                 matches.Add(new DeviceMatch { Status = st, Problem = prob });
@@ -172,6 +174,11 @@ internal static class DriverSetup
         return "INSTALLED_NO_DISPLAY";
     }
 
+    private static int ExitCodeForStatus(string status)
+    {
+        return status.StartsWith("OK ", StringComparison.Ordinal) ? 0 : 1;
+    }
+
     private static string Install(string folder)
     {
         bool reboot = false;
@@ -179,27 +186,29 @@ internal static class DriverSetup
         if (!File.Exists(inf)) throw new FileNotFoundException("Driver file missing", inf);
 
         // If already healthy and producing a real display, return immediately.
-        var existing = Find(false, ref reboot);
+        var existing = Find(false, ref reboot, false);
         string active = FindActiveVirtualDisplay();
-        if (existing.Count > 0 && existing[0].Problem == 0 && active != null)
-            return "OK already installed display=" + active;
+        var owned = Find(false, ref reboot);
+        if (owned.Count == 1 && existing.Count == 1 && owned[0].Problem == 0)
+            return active == null ? "OK already installed (display is idle)" : "OK already installed display=" + active;
 
-        // Clean up any broken instance or incompatible v26+ DriverStore package first.
-        if (existing.Count > 0) Find(true, ref reboot);
-        CleanDriverStore(false);
+        if (existing.Count > 0)
+            throw new InvalidOperationException("An existing MttVDD device is present (" + Status() +
+                "). Remove that device explicitly before installing a replacement.");
 
         Directory.CreateDirectory(ConfigFolder);
         string srcConfig = Path.Combine(folder, "vdd_settings.xml");
         string dstConfig = Path.Combine(ConfigFolder, "vdd_settings.xml");
         if (File.Exists(srcConfig))
         {
-            // Replace v26 XML (which uses <iddcx>/<colour> tags incompatible with v24) while backing up custom user XML.
+            // Keep existing custom configuration, including the backup from a newer driver if needed.
             if (File.Exists(dstConfig))
             {
                 string old = File.ReadAllText(dstConfig);
                 if (old.IndexOf("<iddcx>", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
-                    File.Copy(dstConfig, dstConfig + ".v26.bak", true);
+                    if (!File.Exists(dstConfig + ".v26.bak"))
+                        File.Copy(dstConfig, dstConfig + ".v26.bak");
                     File.Copy(srcConfig, dstConfig, true);
                 }
             }
@@ -211,39 +220,47 @@ internal static class DriverSetup
 
         IntPtr set = SetupDiCreateDeviceInfoList(ref displayClass, IntPtr.Zero);
         Check(set != new IntPtr(-1), "SetupDiCreateDeviceInfoList");
+        var info = new DevInfo { Size = Marshal.SizeOf(typeof(DevInfo)) };
+        bool registered = false;
         try
         {
-            var info = new DevInfo { Size = Marshal.SizeOf(typeof(DevInfo)) };
             Check(SetupDiCreateDeviceInfoW(set, "Display", ref displayClass, null, IntPtr.Zero, 1, ref info), "SetupDiCreateDeviceInfo");
             byte[] id = Encoding.Unicode.GetBytes(HardwareId + "\0\0");
             Check(SetupDiSetDeviceRegistryPropertyW(set, ref info, 1, id, (uint)id.Length), "Set hardware ID");
             Check(SetupDiCallClassInstaller(0x19, set, ref info), "Register device");
+            registered = true;
+            // FORCE binds the explicitly supplied INF even when a newer version is staged.
+            // NONINTERACTIVE keeps installation subject to the machine's existing signature policy.
+            Check(UpdateDriverForPlugAndPlayDevicesW(IntPtr.Zero, HardwareId, inf, 1 | 4, out reboot),
+                "Driver install");
+            if (reboot) throw new InvalidOperationException("Windows requested a restart");
+            byte[] name = Encoding.Unicode.GetBytes(FriendlyName + "\0");
+            Check(SetupDiSetDeviceRegistryPropertyW(set, ref info, SpdrpFriendlyName, name, (uint)name.Length), "Mark Sol Display device");
+
+            // Require both PnP health and an active display before reporting success.
+            string status = null;
+            for (int i = 0; i < 40; i++)
+            {
+                status = Status();
+                if (ExitCodeForStatus(status) == 0) return status;
+                Thread.Sleep(250);
+            }
+            throw new InvalidOperationException("Virtual display did not become active: " + status);
+        }
+        catch (Exception installError)
+        {
+            if (!registered) throw;
+            bool removalNeedsRestart = false;
+            try { Check(DiUninstallDevice(IntPtr.Zero, set, ref info, 0, out removalNeedsRestart), "Roll back device"); }
+            catch (Exception removalError)
+            {
+                throw new InvalidOperationException(installError.Message + "; cleanup failed: " + removalError.Message);
+            }
+            if (removalNeedsRestart)
+                throw new InvalidOperationException(installError.Message + "; cleanup requires a restart");
+            throw;
         }
         finally { SetupDiDestroyDeviceInfoList(set); }
-
-        // INSTALLFLAG_FORCE = 1 ensures Windows picks our verified v24.12.24 INF rather than a newer broken version.
-        if (!UpdateDriverForPlugAndPlayDevicesW(IntPtr.Zero, HardwareId, inf, 1, out reboot))
-        {
-            int e = Marshal.GetLastWin32Error();
-            bool ignored = false;
-            Find(true, ref ignored);
-            throw new Win32Exception(e, "Driver install: 0x" + e.ToString("X8") + " " + new Win32Exception(e).Message);
-        }
-
-        // Verify both PnP health (no Code 31) AND actual extended monitor creation.
-        for (int i = 0; i < 40; i++)
-        {
-            Thread.Sleep(250);
-            active = FindActiveVirtualDisplay();
-            if (active != null) break;
-        }
-        var post = Find(false, ref reboot);
-        if (post.Count == 0) throw new InvalidOperationException("Virtual display device disappeared after installation");
-        if (post[0].Problem != 0)
-            throw new InvalidOperationException("Virtual display device reported PnP Code " + post[0].Problem + (reboot ? " (restart required)" : ""));
-        if (active == null)
-            return "WARN installed_no_display" + (reboot ? " (restart required)" : "");
-        return "OK installed display=" + active + (reboot ? " (restart required)" : "");
     }
 
     private static int Main(string[] args)
@@ -261,7 +278,10 @@ internal static class DriverSetup
             else if (args.Length >= 1 && args[0] == "purge")
                 message = "removed " + Find(true, ref reboot).Count + ", packages " + CleanDriverStore(true) + (reboot ? " (restart required)" : "");
             else if (args.Length >= 1 && args[0] == "status")
+            {
                 message = Status();
+                code = ExitCodeForStatus(message);
+            }
             else { message = "usage: install <folder> [log] | remove - [log] | purge - [log] | status - [log]"; code = 2; }
         }
         catch (Exception e) { message = "ERROR " + e.Message; code = 1; }

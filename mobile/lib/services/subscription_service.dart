@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 
 import 'firebase_service.dart';
 
@@ -34,10 +36,13 @@ class SubscriptionService extends ChangeNotifier {
   SubscriptionService({
     FlutterSecureStorage? storage,
     this.firebase,
-  }) : _storage = storage ?? const FlutterSecureStorage();
+    bool? allowRemotePromo,
+  })  : _storage = storage ?? const FlutterSecureStorage(),
+        allowRemotePromo = allowRemotePromo ?? !Platform.isIOS;
 
   final FlutterSecureStorage _storage;
   final FirebaseService? firebase;
+  final bool allowRemotePromo;
   StreamSubscription<List<PurchaseDetails>>? _sub;
 
   bool _available = false;
@@ -51,10 +56,10 @@ class SubscriptionService extends ChangeNotifier {
 
   bool get isAvailable => _available;
   bool get isSubscribed => _subscribed;
-  bool get isPromoActive => _promoActive;
+  bool get isPromoActive => allowRemotePromo && _promoActive;
 
-  /// True when the user has Premium via an active 1w/1m/1y subscription OR an active remote promo code.
-  bool get isPremium => _subscribed || _promoActive;
+  /// True when the user has Premium via an active 1w/1m/1y subscription OR (on Android) an active remote promo code.
+  bool get isPremium => _subscribed || isPromoActive;
   bool get isAdFree => isPremium;
   bool get isBusy => _busy;
   String? get activeProductId => _activeProductId;
@@ -128,10 +133,14 @@ class SubscriptionService extends ChangeNotifier {
         _activeProductId = cachedSub;
       }
 
-      final promoTs = await _storage.read(key: 'promo_ts');
-      final promoSig = await _storage.read(key: 'promo_sig');
-      if (promoTs != null && promoSig == _signTag('promo:$promoTs')) {
-        _promoActive = true;
+      if (allowRemotePromo) {
+        final promoTs = await _storage.read(key: 'promo_ts');
+        final promoSig = await _storage.read(key: 'promo_sig');
+        if (promoTs != null && promoSig == _signTag('promo:$promoTs')) {
+          _promoActive = true;
+        }
+      } else {
+        _promoActive = false;
       }
       notifyListeners();
     } catch (_) {}
@@ -140,7 +149,7 @@ class SubscriptionService extends ChangeNotifier {
   /// Re-checks remote Firebase kill-switch and revocation timestamp on launch so a disabled
   /// promo code is revoked promptly without an app update.
   Future<void> _revalidatePromoRemotely() async {
-    if (!_promoActive || firebase == null || !firebase!.isReady) return;
+    if (!allowRemotePromo || !_promoActive || firebase == null || !firebase!.isReady) return;
     final cfg = firebase!.promoConfig();
     if (!cfg.enabled) {
       await clearPromo();
@@ -155,10 +164,12 @@ class SubscriptionService extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Validates a user-entered promo code against remote Firebase Remote Config parameters.
+  /// Validates a user-entered promo code against remote Firebase Remote Config parameters (Android only).
+  /// iOS uses Apple official Subscriptions and Offer Codes exclusively (App Store Guideline 3.1.1).
   /// Returns null on success, or an error code ('promo_disabled', 'promo_locked', 'promo_invalid', 'promo_offline').
   Future<String?> redeemPromoCode(String rawInput, {PromoRemoteConfig? overrideConfig}) async {
     _error = null;
+    if (!allowRemotePromo) return 'promo_disabled';
     final normalized = rawInput.trim().toLowerCase();
     if (normalized.isEmpty || normalized.length > 64) return 'promo_invalid';
 
@@ -253,6 +264,18 @@ class SubscriptionService extends ChangeNotifier {
       _error = 'purchase_failed';
       notifyListeners();
       return false;
+    }
+  }
+
+  Future<void> presentIosOfferCodeSheet() async {
+    if (!Platform.isIOS) return;
+    try {
+      final addition = InAppPurchase.instance
+          .getPlatformAddition<InAppPurchaseStoreKitPlatformAddition>();
+      await addition.presentCodeRedemptionSheet();
+    } catch (_) {
+      _error = 'store_error';
+      notifyListeners();
     }
   }
 

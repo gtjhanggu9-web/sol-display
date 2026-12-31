@@ -40,7 +40,7 @@ class PromoRemoteConfig {
 /// Manages Firebase Spark services: Remote Config force update (disabled by default),
 /// remote promo code configuration (zero secrets in source/binary), Crashlytics, and Analytics.
 class FirebaseService {
-  static const defaultPcDownloadUrl = 'https://solstudio-apps.github.io/sol-display/';
+  static const defaultPcDownloadUrl = 'https://gtjhanggu9-web.github.io/sol-display/';
   static const defaultAndroidStoreUrl = 'https://play.google.com/store/apps/details?id=com.solstudio.sol_display';
   static const defaultIosStoreUrl = 'https://apps.apple.com/app/sol-display';
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace SolDisplay.Engine
@@ -24,6 +25,7 @@ namespace SolDisplay.Engine
     /// <summary>Reads the Windows display topology through the documented CCD API. Changes nothing.</summary>
     public static class DisplayTopology
     {
+        private const uint Supplied = 0x20, Validate = 0x40, Apply = 0x80, AllowChanges = 0x400;
         [StructLayout(LayoutKind.Sequential, Pack = 4)]
         internal struct Path
         {
@@ -65,6 +67,8 @@ namespace SolDisplay.Engine
         [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref TargetName info);
         [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref SourceNameInfo info);
         [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref AdapterNameInfo info);
+        [DllImport("user32.dll")]
+        private static extern int SetDisplayConfig(uint pathCount, Path[] paths, uint modeCount, Mode[] modes, uint flags);
 
         internal static Path[] Query(uint flags, out Mode[] modes)
         {
@@ -86,6 +90,66 @@ namespace SolDisplay.Engine
         private static void Win32(int error, string what)
         {
             if (error != 0) throw new EngineException(what, unchecked((int)0x80070000) | error);
+        }
+
+        private static bool IsTarget(Path path, DisplayTarget target)
+        {
+            return path.TargetAdapter == target.Adapter && path.TargetId == target.TargetId;
+        }
+
+        public static bool IsIndependent(DisplayTarget target)
+        {
+            Mode[] modes;
+            var active = Query(2, out modes);
+            var path = active.FirstOrDefault(p => IsTarget(p, target));
+            return (path.Flags & 1) != 0 && active.Count(p =>
+                p.SourceAdapter == path.SourceAdapter && p.SourceId == path.SourceId) == 1;
+        }
+
+        internal static void Attach(DisplayTarget target, int width, int height)
+        {
+            Mode[] modes, ignored;
+            var active = Query(2, out modes).ToList();
+            if (active.Any(p => IsTarget(p, target)))
+            {
+                if (!IsIndependent(target)) throw new InvalidOperationException("Display is cloned");
+                return;
+            }
+
+            var candidates = Query(1, out ignored).Where(p => IsTarget(p, target) && p.TargetAvailable != 0 &&
+                !active.Any(a => a.SourceAdapter == p.SourceAdapter && a.SourceId == p.SourceId));
+            var candidate = candidates.FirstOrDefault();
+            if (candidate.TargetAvailable == 0)
+                throw new InvalidOperationException("No independent display source is available");
+
+            int right = modes.Where(m => m.Type == 1).Max(m => m.X + (int)m.Width);
+            candidate.Flags = 1;
+            candidate.SourceMode = (uint)modes.Length;
+            candidate.TargetMode = uint.MaxValue;
+            active.Add(candidate);
+            Array.Resize(ref modes, modes.Length + 1);
+            modes[modes.Length - 1] = new Mode
+            {
+                Type = 1, Id = candidate.SourceId, Adapter = candidate.SourceAdapter,
+                Width = (uint)width, Height = (uint)height, Format = 4, X = right, Y = 0
+            };
+            ApplyPaths(active.ToArray(), modes, "Attach independent display");
+        }
+
+        internal static void Detach(DisplayTarget target)
+        {
+            Mode[] modes;
+            var active = Query(2, out modes);
+            var keep = active.Where(p => !IsTarget(p, target)).ToArray();
+            if (keep.Length == active.Length) return;
+            if (keep.Length == 0) throw new InvalidOperationException("Cannot detach the last active display");
+            ApplyPaths(keep, modes, "Detach independent display");
+        }
+
+        private static void ApplyPaths(Path[] paths, Mode[] modes, string operation)
+        {
+            Win32(SetDisplayConfig((uint)paths.Length, paths, (uint)modes.Length, modes, Supplied | Validate | AllowChanges), operation + " (validate)");
+            Win32(SetDisplayConfig((uint)paths.Length, paths, (uint)modes.Length, modes, Supplied | Apply | AllowChanges), operation);
         }
 
         /// <summary>Lists every output of every graphics adapter, connected or not.</summary>

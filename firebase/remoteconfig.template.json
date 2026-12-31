@@ -30,7 +30,7 @@
       "valueType": "STRING"
     },
     "pc_download_url": {
-      "defaultValue": { "value": "https://solstudio-apps.github.io/sol-display/" },
+      "defaultValue": { "value": "https://gtjhanggu9-web.github.io/sol-display/" },
       "valueType": "STRING"
     },
     "pc_latest_version": {

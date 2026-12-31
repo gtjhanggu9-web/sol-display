@@ -21,8 +21,8 @@ namespace SolDisplay.Engine
         private const int NeedMoreInput = unchecked((int)0xC00D6D72);
         private const uint MftEnumFlagHardware = 0x00000004;
         private const uint MftEnumFlagSortAndFilter = 0x00000040;
-        private const uint MeTransformNeedInput = 600;
-        private const uint MeTransformHaveOutput = 601;
+        private const uint MeTransformNeedInput = 601;
+        private const uint MeTransformHaveOutput = 602;
 
         private static readonly Guid CategoryVideoEncoder = new Guid("f79eac7d-e545-4387-bdee-d647d7bde42a");
         private static readonly Guid ClsidSoftwareEncoder = new Guid("6ca50344-051a-4ded-9779-a43305165e35");

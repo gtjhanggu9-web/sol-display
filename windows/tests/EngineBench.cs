@@ -19,15 +19,16 @@ internal static class EngineBench
     }
 
     [MTAThread]
-    private static int Main()
+    private static int Main(string[] args)
     {
         SetProcessDPIAware();
+        bool preferHardware = !args.Contains("--software");
         var outputs = ScreenCapture.ListOutputs();
         foreach (var o in outputs) Console.WriteLine("output: " + o);
         if (outputs.Count == 0) { Console.WriteLine("FAIL no display"); return 1; }
 
         using (var cap = new ScreenCapture(outputs[0].DeviceName))
-        using (var enc = new H264Encoder(cap.Width, cap.Height, 60, 12000000))
+        using (var enc = new H264Encoder(cap.Width, cap.Height, 60, 12000000, preferHardware))
         {
             Console.WriteLine("encoder initialized: " + enc.EncoderName + " hw=" + enc.IsHardware);
             Console.Out.Flush();

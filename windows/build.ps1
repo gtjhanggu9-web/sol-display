@@ -32,7 +32,7 @@ function Invoke-Compiler([string[]]$Arguments) {
 Invoke-Compiler ($common + $wpf + '/target:winexe' + "/win32icon:$out\SolDisplay.ico" + "/out:$out\SolDisplay.exe" + $core + $appSrc)
 Invoke-Compiler ('/nologo', '/platform:x64', '/codepage:65001', "/out:$out\DriverSetup.exe", "$PSScriptRoot\src\DriverSetup\DriverSetup.cs")
 Invoke-Compiler ($common + $wpf + '/main:UiRender' + "/out:$out\UiRender.exe" + $core + $appSrc + "$PSScriptRoot\tests\UiRender.cs")
-foreach ($t in 'EngineBench', 'SecurityTests', 'StreamTest', 'DevHost', 'ExtendTest', 'ExtendStreamTest', 'ListTargets', 'DiscoveryTest') {
+foreach ($t in 'EngineBench', 'SecurityTests', 'StreamTest', 'DevHost', 'ExtendTest', 'ExtendStreamTest', 'ListTargets', 'DiscoveryTest', 'Note9LiveHost') {
     Invoke-Compiler ($common + '/r:System.Windows.Forms.dll' + '/r:System.Drawing.dll' + "/out:$out\$t.exe" + $core + "$PSScriptRoot\tests\$t.cs")
 }
 if (Test-Path "$PSScriptRoot\driver\x64") {

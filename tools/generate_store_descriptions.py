@@ -22,13 +22,14 @@ Sol Display는 별도의 유료 서버 없이 내 Wi-Fi 안에서 TLS 1.2 암호
 • TLS 1.2 인증서 고정 및 PC 승인 보안
 
 [프리미엄 혜택 (1주 1,900원 · 1개월 3,900원 · 1년 35,000원)]
-• 1080p 이상 고해상도 및 60FPS 이상 부드러운 화면
+• 1080p 이상 고해상도 및 최대 60FPS+ 고주사율 설정
 • 고급 화질 설정 (균형 · 선명하게)
 • 가상 터치패드 모드
 • 모바일 키보드 입력 및 PC 단축키 (Ctrl, Alt, Win, F4 등)
 • 여러 모바일 기기 동시 연결
 • 모든 모바일 광고 제거 (앱 오프닝·배너)
 
+* 실제 해상도·프레임·지연시간은 PC 하드웨어, 모바일 기기 및 Wi-Fi 네트워크 환경에 따라 달라질 수 있습니다.
 * 모든 구독 기간(1주·1개월·1년)은 동일한 프리미엄 혜택을 제공합니다.
 * 연간 구독은 월간 구독 대비 약 25% 할인됩니다.
 * Windows PC 프로그램은 공식 다운로드 페이지에서 무료로 설치할 수 있습니다."""
@@ -49,13 +50,14 @@ Sol Display connects directly over your local Wi-Fi with pinned TLS 1.2 encrypti
 • End-to-end TLS 1.2 encryption with explicit PC approval
 
 [Premium Plans (1 Week / 1 Month / 1 Year — Save ~25% Yearly)]
-• 1080p+ high resolution and 60FPS+ smooth streaming
+• High-resolution (1080p+) and high-frame-rate (up to 60FPS+) settings
 • Advanced quality presets (Balanced & Sharp)
 • Virtual trackpad mode
 • Mobile keyboard typing & PC shortcut keys
 • Multi-device simultaneous connections
 • Removes all mobile ads (App Open & Banner)
 
+* Actual resolution, FPS, and latency depend on your PC hardware, mobile device, and Wi-Fi network conditions.
 * All subscription durations unlock the exact same Premium features.
 * Download the free Windows host program from the official Sol Display website."""
     ),

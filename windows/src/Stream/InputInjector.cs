@@ -23,13 +23,14 @@ namespace SolDisplay.Streaming
         [DllImport("user32.dll")]
         private static extern int GetSystemMetrics(int index);
 
-        private readonly DisplayOutput display;
+        private DisplayOutput display;
         private readonly HashSet<ushort> keysDown = new HashSet<ushort>();
         private readonly HashSet<int> buttonsDown = new HashSet<int>();
         private static readonly uint[] Down = { 0x0002, 0x0008, 0x0020 };
         private static readonly uint[] Up = { 0x0004, 0x0010, 0x0040 };
 
         public InputInjector(DisplayOutput display) { this.display = display; }
+        public void UpdateDisplay(DisplayOutput output) { display = output; }
 
         private static double Number(Dictionary<string, object> m, string key, double min, double max)
         {
@@ -63,8 +64,9 @@ namespace SolDisplay.Streaming
                 case "down":
                 case "up":
                     int b = (int)Number(m, "b", 0, 2);
-                    if (m.ContainsKey("x")) Move(m);
                     bool down = (string)kind == "down";
+                    if (!down && !buttonsDown.Contains(b)) break;
+                    if (m.ContainsKey("x")) Move(m);
                     if (down) buttonsDown.Add(b); else buttonsDown.Remove(b);
                     Mouse(0, 0, 0, down ? Down[b] : Up[b]);
                     break;

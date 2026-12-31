@@ -74,6 +74,7 @@ namespace SolDisplay.App
         private Forms.NotifyIcon tray;
         private bool exiting;
         private readonly ExtraMonitor extra;
+        private DisplayTarget sessionVirtualDisplay;
         private readonly DiscoveryResponder discovery;
         private DisplayTarget spareOutput;
         private string lang;
@@ -103,6 +104,7 @@ namespace SolDisplay.App
             fingerprintHex = BitConverter.ToString(PcIdentity.Fingerprint(identity)).Replace("-", "").ToLowerInvariant();
             extra = new ExtraMonitor(dataFolder);
             extra.CleanUpAfterCrash();
+            DisconnectVirtualDisplay(VirtualDisplay.Find(true));
 
             Get<Button>("Extend").Click += delegate { ToggleExtra(); };
             Get<Button>("InstallDriver").Click += delegate { ToggleVirtualDriver(); };
@@ -316,19 +318,18 @@ namespace SolDisplay.App
             List<DisplayOutput> outputs;
             try { outputs = ScreenCapture.ListOutputs(); }
             catch (EngineException) { outputs = new List<DisplayOutput>(); }
-            string virtualDev = VirtualDisplay.ActiveDeviceName();
+            string virtualDev = VirtualDisplay.ActiveDeviceName(true);
             bool haveVirtual = extra.IsActive || virtualDev != null;
-            if (outputs.Count > 0 && !outputs.Any(delegate(DisplayOutput o) { return o.DeviceName == selectedDisplay; }))
+            if (!outputs.Any(o => o.DeviceName == selectedDisplay && IsExtra(o.DeviceName)))
             {
-                var virtualOne = outputs.FirstOrDefault(delegate(DisplayOutput o) { return IsExtra(o.DeviceName); });
-                selectedDisplay = (virtualOne ?? outputs[0]).DeviceName;
+                selectedDisplay = virtualDev ?? extra.DeviceName;
             }
             DrawMap(panel, outputs);
             Get<TextBlock>("ExtendNote").Text = haveVirtual
                 ? T("note_ext_active")
                 : (spareOutput != null || FindDriverFolder() != null ? T("note_ext_ready") : T("note_ext_none"));
-            Get<TextBlock>("DriverDiag").Text = virtualDev != null
-                ? string.Format(T("diag_drv_ok"), virtualDev)
+            Get<TextBlock>("DriverDiag").Text = VirtualDisplay.Find(true) != null
+                ? string.Format(T("diag_drv_ok"), virtualDev ?? T("waiting"))
                 : T("diag_drv_no");
             RefreshResolutionPicker();
         }
@@ -384,7 +385,7 @@ namespace SolDisplay.App
                 {
                     GroupName = "display", IsChecked = name == selectedDisplay, Style = (Style)view.FindResource("Monitor"),
                     Width = Math.Max(20, o.Width * k - 8), Height = Math.Max(20, o.Height * k - 8), Content = number, Tag = role,
-                    ToolTip = o.Width + " × " + o.Height
+                    ToolTip = o.Width + " × " + o.Height, IsEnabled = IsExtra(name)
                 };
                 AutomationName(r, number + ", " + role + ", " + o.Width + " × " + o.Height);
                 Canvas.SetLeft(r, (o.Left - left) * k + (map.Width - width * k) / 2 + 4);
@@ -394,7 +395,7 @@ namespace SolDisplay.App
             }
         }
 
-        private bool IsExtra(string name) { return name == extra.DeviceName || VirtualDisplay.Owns(name); }
+        private bool IsExtra(string name) { return name != null && (name == extra.DeviceName || name == VirtualDisplay.ActiveDeviceName(true)); }
 
         private static string FindDriverFolder()
         {
@@ -418,12 +419,12 @@ namespace SolDisplay.App
                 try { spareOutput = ForcedDisplay.FindOutput(); }
                 catch (EngineException) { spareOutput = null; }
             }
-            bool vddActive = VirtualDisplay.IsActive();
+            bool vddActive = VirtualDisplay.Find(true) != null;
             bool hasDriverFiles = FindDriverFolder() != null;
             drvBtn.Visibility = (hasDriverFiles || vddActive) ? Visibility.Visible : Visibility.Collapsed;
             drvBtn.Content = vddActive ? T("btn_drv_remove") : T("btn_drv_install");
 
-            b.Visibility = extra.IsActive || spareOutput != null ? Visibility.Visible : Visibility.Collapsed;
+            b.Visibility = extra.IsActive || (!vddActive && spareOutput != null) ? Visibility.Visible : Visibility.Collapsed;
             b.Content = extra.IsActive ? T("btn_ext_rem") : T("btn_ext_add");
         }
 
@@ -432,7 +433,8 @@ namespace SolDisplay.App
             string exeDir = System.IO.Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? ".";
             string setup = System.IO.Path.Combine(exeDir, "DriverSetup.exe");
             if (!File.Exists(setup)) return;
-            bool removing = VirtualDisplay.IsActive();
+            lock (connected) if (connected.Count != 0) return;
+            bool removing = VirtualDisplay.Find(true) != null;
             string drvDir = FindDriverFolder();
             if (!removing && drvDir == null) return;
 
@@ -451,6 +453,8 @@ namespace SolDisplay.App
                         if (p != null) p.WaitForExit(35000);
                     }
                     if (File.Exists(log)) { msg = File.ReadAllText(log).Trim(); File.Delete(log); }
+                    if (!removing && msg.StartsWith("OK ", StringComparison.Ordinal))
+                        DisconnectVirtualDisplay(VirtualDisplay.Find(true));
                 }
                 catch (Exception ex) { msg = ex.Message; }
                 Dispatcher.BeginInvoke(new Action(delegate
@@ -542,10 +546,39 @@ namespace SolDisplay.App
 
         private void Serve(Channel channel, TrustedDevice device)
         {
-            string display = selectedDisplay;
-            if (display == null) return;
+            string display;
             lock (connected)
             {
+                if (exiting) return;
+                var virtualTarget = VirtualDisplay.Find(true);
+                if (extra.IsActive)
+                    display = extra.DeviceName;
+                else if (virtualTarget != null)
+                {
+                    sessionVirtualDisplay = virtualTarget;
+                    try { display = VirtualDisplay.Attach(virtualTarget); }
+                    catch (EngineException e)
+                    {
+                        Trace.WriteLine(e.Message);
+                        DisconnectVirtualDisplay(sessionVirtualDisplay);
+                        sessionVirtualDisplay = null;
+                        channel.SendJson(new Dictionary<string, object> { { "t", "error" }, { "code", "extended_display_unavailable" } });
+                        return;
+                    }
+                    catch (InvalidOperationException e)
+                    {
+                        Trace.WriteLine(e.Message);
+                        DisconnectVirtualDisplay(sessionVirtualDisplay);
+                        sessionVirtualDisplay = null;
+                        channel.SendJson(new Dictionary<string, object> { { "t", "error" }, { "code", "extended_display_unavailable" } });
+                        return;
+                    }
+                }
+                else
+                {
+                    channel.SendJson(new Dictionary<string, object> { { "t", "error" }, { "code", "extended_display_unavailable" } });
+                    return;
+                }
                 int n;
                 connected.TryGetValue(device.Id, out n);
                 connected[device.Id] = n + 1;
@@ -560,9 +593,26 @@ namespace SolDisplay.App
             }
             finally
             {
-                lock (connected) if (--connected[device.Id] == 0) connected.Remove(device.Id);
-                Dispatcher.BeginInvoke(new Action(UpdateConnections));
+                lock (connected)
+                {
+                    if (--connected[device.Id] == 0) connected.Remove(device.Id);
+                    if (connected.Count == 0)
+                    {
+                        DisconnectVirtualDisplay(sessionVirtualDisplay);
+                        sessionVirtualDisplay = null;
+                        try { extra.Remove(); } catch (EngineException e) { Trace.WriteLine(e.Message); }
+                    }
+                }
+                if (!exiting) Dispatcher.BeginInvoke(new Action(UpdateConnections));
             }
+        }
+
+        private static void DisconnectVirtualDisplay(DisplayTarget target)
+        {
+            if (target == null) return;
+            try { VirtualDisplay.Detach(target); }
+            catch (EngineException e) { Trace.WriteLine(e.Message); }
+            catch (InvalidOperationException e) { Trace.WriteLine(e.Message); }
         }
 
         private void UpdateConnections()
@@ -602,12 +652,18 @@ namespace SolDisplay.App
 
         protected override void OnClosed(EventArgs e)
         {
+            exiting = true;
             if (qrTimer != null) qrTimer.Stop();
             SystemEvents.DisplaySettingsChanged -= OnDisplaysChanged;
             SystemEvents.UserPreferenceChanged -= OnPreferences;
             if (discovery != null) discovery.Dispose();
             server.Dispose();
-            try { extra.Remove(); } catch (EngineException) { }
+            lock (connected)
+            {
+                DisconnectVirtualDisplay(sessionVirtualDisplay);
+                sessionVirtualDisplay = null;
+                try { extra.Remove(); } catch (EngineException) { }
+            }
             if (tray != null) tray.Dispose();
             base.OnClosed(e);
         }
@@ -659,44 +715,6 @@ namespace SolDisplay.App
             }
             catch (EngineException) { }
         }
-    }
-
-    public static class VirtualDisplay
-    {
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        private struct Device
-        {
-            public int Size;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Description;
-            public int Flags;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Id;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Key;
-        }
-
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        private static extern bool EnumDisplayDevicesW(string device, uint index, ref Device info, uint flags);
-
-        public static bool Owns(string displayName)
-        {
-            var d = new Device { Size = Marshal.SizeOf(typeof(Device)) };
-            for (uint i = 0; EnumDisplayDevicesW(null, i, ref d, 0); i++)
-                if (d.Name == displayName && (d.Flags & 1) != 0)
-                    return d.Id != null && d.Id.IndexOf("MttVDD", StringComparison.OrdinalIgnoreCase) >= 0;
-            return false;
-        }
-
-        public static string ActiveDeviceName()
-        {
-            try
-            {
-                var found = ScreenCapture.ListOutputs().FirstOrDefault(delegate(DisplayOutput o) { return Owns(o.DeviceName); });
-                return found == null ? null : found.DeviceName;
-            }
-            catch (EngineException) { return null; }
-        }
-
-        public static bool IsActive() { return ActiveDeviceName() != null; }
     }
 
     public sealed class ApprovalWindow : Window

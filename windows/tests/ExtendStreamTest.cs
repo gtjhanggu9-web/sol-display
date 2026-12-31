@@ -51,25 +51,51 @@ internal static class ExtendStreamTest
         SetProcessDPIAware();
         MapChecks();
         int seconds = args.Length > 0 ? int.Parse(args[0]) : 6;
-        var output = ForcedDisplay.FindOutput();
-        if (output == null) { Console.WriteLine("SKIP no output can be forced on this PC"); return 2; }
+        bool useDriver = args.Contains("--virtual");
+        bool free = args.Contains("--free");
+        var output = useDriver ? VirtualDisplay.Find() : ForcedDisplay.FindOutput();
+        if (output == null) { Console.WriteLine("Requested independent display output is unavailable"); return 2; }
+        var physicalBefore = ScreenCapture.ListOutputs().Where(o => o.DeviceName != output.SourceName).Select(o => o.ToString()).ToArray();
         string dir = Path.Combine(Path.GetTempPath(), "sol-test-" + Guid.NewGuid().ToString("N"));
         try
         {
-            using (var extra = new ForcedDisplay(output, 1920, 1080))
+            if (useDriver)
+            {
+                VirtualDisplay.Detach(output);
+                Check("virtual target stays available while detached", VirtualDisplay.Find() != null && !VirtualDisplay.Find().Active);
+            }
+            using (var extra = useDriver ? null : new ForcedDisplay(output, 1920, 1080))
             using (var w = new Probe { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual, BackColor = Color.SteelBlue })
             {
-                Thread.Sleep(1000);
-                var d = ScreenCapture.ListOutputs().First(delegate(DisplayOutput o) { return o.DeviceName == extra.DeviceName; });
-                w.Bounds = new Rectangle(d.Left + 100, d.Top + 100, 800, 600);
+                string display = useDriver ? VirtualDisplay.Attach(output) : extra.DeviceName;
+                Check("Windows uses an independent display source", DisplayTopology.IsIndependent(output));
+                if (useDriver)
+                {
+                    Check("change virtual display to 1280x720",
+                        DisplayModes.TryApply(display, 1280, 720, 60) && DisplayModes.GetCurrent(display).Width == 1280);
+                    Check("change virtual display to 1920x1080",
+                        DisplayModes.TryApply(display, 1920, 1080, 60) && DisplayModes.GetCurrent(display).Width == 1920);
+                }
+                var d = ScreenCapture.ListOutputs().First(o => o.DeviceName == display);
+                var physical = ScreenCapture.ListOutputs().First(o => o.DeviceName != display);
+                w.Bounds = new Rectangle(physical.Left + 10, physical.Top + 10, 400, 200);
                 w.Show();
+                w.Location = new Point(d.Left + 100, d.Top + 100);
+                Check("test window moved from physical desktop to the extended display",
+                    Screen.FromHandle(w.Handle).DeviceName == display);
                 var store = new DeviceStore(dir, null);
                 string token = store.Trust("t", "Test", "test", false);
                 using (var server = new SecureServer(PcIdentity.LoadOrCreate(dir), store, delegate { return null; },
-                    delegate(Channel ch, TrustedDevice t) { new StreamSession(ch, d.DeviceName, 60, 12000000, delegate { return false; }).Run(); }, null))
+                    delegate(Channel ch, TrustedDevice t) {
+                        new StreamSession(ch, d.DeviceName, 60, 12000000, delegate { return false; },
+                            delegate { return true; }).Run();
+                    }, null))
                 {
                     server.Start(IPAddress.Loopback, 0);
                     int frames = 0, w0 = 0, h0 = 0; long bytes = 0, last = 0; bool firstKey = false, ordered = true;
+                    string encoder = "";
+                    bool hardware = false;
+                    double roundTripMs = -1;
                     Exception error = null;
                     var stop = new ManualResetEvent(false);
                     var client = new Thread(delegate()
@@ -86,13 +112,22 @@ internal static class ExtendStreamTest
                                 c.ReceiveJson();
                                 c.SendJson(new Dictionary<string, object> { { "t", "auth" }, { "id", "t" }, { "token", token } });
                                 c.ReceiveJson();
+                                c.SendJson(new Dictionary<string, object> { { "t", "tier" }, { "premium", !free } });
+                                var ping = Stopwatch.StartNew();
+                                c.SendJson(new Dictionary<string, object> { { "t", "ping" }, { "ts", 1 } });
                                 while (!stop.WaitOne(0))
                                 {
                                     Message m = c.Receive(8 * 1024 * 1024);
                                     if (m.Type == MessageType.Control)
                                     {
                                         var j = Channel.ParseJson(m.Payload);
-                                        if ((string)j["t"] == "video") { w0 = (int)j["w"]; h0 = (int)j["h"]; }
+                                        if ((string)j["t"] == "video")
+                                        {
+                                            w0 = (int)j["w"]; h0 = (int)j["h"];
+                                            encoder = (string)j["enc"];
+                                            hardware = (bool)j["hw"];
+                                        }
+                                        if ((string)j["t"] == "pong") roundTripMs = ping.Elapsed.TotalMilliseconds;
                                         continue;
                                     }
                                     long seq = 0;
@@ -104,7 +139,7 @@ internal static class ExtendStreamTest
                                 }
                             }
                         }
-                        catch (Exception e) { error = e; }
+                        catch (Exception e) { if (!stop.WaitOne(0)) error = e; }
                     }) { IsBackground = true };
                     client.Start();
                     var clock = Stopwatch.StartNew();
@@ -120,14 +155,21 @@ internal static class ExtendStreamTest
                     client.Join(6000);
                     double used = (Process.GetCurrentProcess().TotalProcessorTime - cpu).TotalSeconds / clock.Elapsed.TotalSeconds / Environment.ProcessorCount * 100;
                     Console.WriteLine(w0 + "x" + h0 + ", " + (frames / (double)seconds).ToString("F1") + " fps, " + (bytes * 8 / seconds / 1000) + " kbit/s, CPU " + used.ToString("F0") + "%");
+                    Console.WriteLine("H.264 encoder: " + encoder + " hardware=" + hardware + ", loopback control RTT=" + roundTripMs.ToString("F2") + " ms");
                     if (error != null) Console.WriteLine("client: " + error.GetType().Name);
-                    Check("extended monitor is streamed at its own size", w0 == d.Width && h0 == d.Height);
+                    Check(free ? "Free stream respects 1280x720 and 30 fps limits" : "extended monitor is streamed at its own size",
+                        free ? w0 == 1280 && h0 == 720 && frames <= seconds * 30 + 2 : w0 == d.Width && h0 == d.Height);
                     Check("stream starts with a key frame and stays in order", firstKey && ordered && frames > seconds * 10 && error == null);
                 }
             }
         }
-        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
-        Check("extra monitor removed afterwards", ScreenCapture.ListOutputs().Count == 2 || ForcedDisplay.FindOutput() != null);
+        finally
+        {
+            if (useDriver) VirtualDisplay.Detach(output);
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+        Check("physical monitor layout preserved and extra monitor removed",
+            physicalBefore.SequenceEqual(ScreenCapture.ListOutputs().Select(o => o.ToString())));
         Console.WriteLine(failed == 0 ? "ALL PASS" : failed + " FAILED");
         return failed;
     }

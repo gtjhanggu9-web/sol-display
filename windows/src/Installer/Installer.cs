@@ -269,11 +269,65 @@ namespace SolDisplay.Installer
             });
         }
 
-        public static void RunUninstall()
+        public static void RunSilentInstall(bool installDriver, bool createDesktopShortcut)
+        {
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Sol Display");
+            foreach (var p in Process.GetProcessesByName("SolDisplay"))
+            {
+                try { p.CloseMainWindow(); if (!p.WaitForExit(2000)) p.Kill(); } catch { }
+            }
+            Directory.CreateDirectory(dir);
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip"))
+            {
+                if (s == null) throw new InvalidOperationException("Embedded payload missing");
+                using (var zip = new ZipArchive(s, ZipArchiveMode.Read))
+                {
+                    foreach (var entry in zip.Entries)
+                    {
+                        string dest = Path.GetFullPath(Path.Combine(dir, entry.FullName));
+                        if (!dest.StartsWith(Path.GetFullPath(dir), StringComparison.OrdinalIgnoreCase)) continue;
+                        if (string.IsNullOrEmpty(entry.Name)) { Directory.CreateDirectory(dest); continue; }
+                        Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                        entry.ExtractToFile(dest, true);
+                    }
+                }
+            }
+            string uninstallerPath = Path.Combine(dir, "SolDisplaySetup.exe");
+            string self = Assembly.GetExecutingAssembly().Location;
+            if (!string.Equals(Path.GetFullPath(self), Path.GetFullPath(uninstallerPath), StringComparison.OrdinalIgnoreCase))
+                File.Copy(self, uninstallerPath, true);
+            string exePath = Path.Combine(dir, "SolDisplay.exe");
+            string startMenu = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Sol Display");
+            Directory.CreateDirectory(startMenu);
+            CreateShortcut(Path.Combine(startMenu, "Sol Display.lnk"), exePath, dir);
+            if (createDesktopShortcut)
+                CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Sol Display.lnk"), exePath, dir);
+            using (var k = Registry.CurrentUser.CreateSubKey(UninstallKey))
+            {
+                k.SetValue("DisplayName", "Sol Display");
+                k.SetValue("DisplayVersion", VersionStr);
+                k.SetValue("Publisher", "Sol Studio");
+                k.SetValue("InstallLocation", dir);
+                k.SetValue("DisplayIcon", exePath);
+                k.SetValue("UninstallString", "\"" + uninstallerPath + "\" --uninstall");
+                k.SetValue("NoModify", 1, RegistryValueKind.DWord);
+                k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+            }
+            if (installDriver)
+            {
+                string setup = Path.Combine(dir, "DriverSetup.exe");
+                string drvDir = Path.Combine(dir, "driver", "x64");
+                var psi = new ProcessStartInfo(setup, "install \"" + drvDir + "\"")
+                { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
+                using (var p = Process.Start(psi)) { if (p != null) p.WaitForExit(45000); }
+            }
+        }
+
+        public static void RunUninstall(bool silent = false, bool removeDriver = true)
         {
             bool isKo = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("ko", StringComparison.OrdinalIgnoreCase);
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Sol Display");
-            if (MessageBox.Show(
+            if (!silent && MessageBox.Show(
                 isKo ? "Sol Display와 가상 모니터 장치를 제거할까요?" : "Uninstall Sol Display and remove the virtual display device?",
                 "Sol Display", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
                 return;
@@ -283,7 +337,7 @@ namespace SolDisplay.Installer
                 try { p.CloseMainWindow(); if (!p.WaitForExit(2000)) p.Kill(); } catch { }
             }
             string setup = Path.Combine(dir, "DriverSetup.exe");
-            if (File.Exists(setup))
+            if (removeDriver && File.Exists(setup))
             {
                 try
                 {
@@ -309,7 +363,8 @@ namespace SolDisplay.Installer
                 { CreateNoWindow = true, UseShellExecute = false });
             }
             catch { }
-            MessageBox.Show(isKo ? "Sol Display가 제거되었습니다." : "Sol Display has been uninstalled.", "Sol Display");
+            if (!silent)
+                MessageBox.Show(isKo ? "Sol Display가 제거되었습니다." : "Sol Display has been uninstalled.", "Sol Display");
         }
 
         private static void CreateShortcut(string lnkPath, string target, string workDir)
@@ -341,9 +396,18 @@ namespace SolDisplay.Installer
         public static void Main(string[] args)
         {
             SetProcessDPIAware();
+            bool silent = args.Any(delegate(string a) { return a.Equals("--silent", StringComparison.OrdinalIgnoreCase); });
             if (args.Any(delegate(string a) { return a.Equals("--uninstall", StringComparison.OrdinalIgnoreCase); }))
             {
-                SetupWindow.RunUninstall();
+                bool keepDriver = args.Any(delegate(string a) { return a.Equals("--keep-driver", StringComparison.OrdinalIgnoreCase); });
+                SetupWindow.RunUninstall(silent, !keepDriver);
+                return;
+            }
+            if (silent)
+            {
+                bool noDriver = args.Any(delegate(string a) { return a.Equals("--no-driver", StringComparison.OrdinalIgnoreCase); });
+                bool noDesktop = args.Any(delegate(string a) { return a.Equals("--no-desktop", StringComparison.OrdinalIgnoreCase); });
+                SetupWindow.RunSilentInstall(!noDriver, !noDesktop);
                 return;
             }
             var app = new Application();
