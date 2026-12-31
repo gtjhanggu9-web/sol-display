@@ -1,6 +1,9 @@
 """Generates S:/mobile/lib/strings.dart with complete 20-language localization (verified key parity)."""
 import json
 import pathlib
+import re
+
+from l10n_more import MORE
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -734,10 +737,13 @@ COMPACT_KEYS = [
 
 assert set(KO.keys()) == set(EN.keys()), f"KO/EN mismatch: {set(KO)^set(EN)}"
 
+PLACEHOLDER = re.compile(r"\{\w+\}|192\.0\.2\.10")
+
 tables = {"ko": KO, "en": EN}
 for code, tbl in EXTRA.items():
     merged = dict(EN)
     merged.update(tbl)
+    merged.update(MORE[code])
     tables[code] = merged
 
 for code, vals in COMPACT.items():
@@ -748,11 +754,14 @@ for code, vals in COMPACT.items():
     merged["add.title"] = merged["home.add"]
     merged["add.connect"] = merged["home.connect"]
     merged["set.title"] = merged["home.settings"]
+    merged.update(MORE[code])
     tables[code] = merged
 
 assert len(tables) == 20, f"Expected 20 languages, got {len(tables)}"
 for code, tbl in tables.items():
     assert set(tbl.keys()) == set(EN.keys()), f"{code} incomplete"
+    for k, v in tbl.items():
+        assert set(PLACEHOLDER.findall(v)) == set(PLACEHOLDER.findall(EN[k])), f"{code} {k} placeholder mismatch"
 
 def dart_str(s: str) -> str:
     return json.dumps(s, ensure_ascii=False).replace("$", r"\$")

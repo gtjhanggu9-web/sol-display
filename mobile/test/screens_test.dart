@@ -353,6 +353,66 @@ void main() {
     });
   });
 
+  // Real fonts per script, so that text widths match a phone. Languages without spaces may break anywhere.
+  testWidgets('every language fits on a small phone', (t) async {
+    const w = r'C:\Windows\Fonts';
+    final roboto = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+    const scripts = {'ar': 'segoeui.ttf', 'hi': 'Nirmala.ttf', 'th': 'LeelawUI.ttf', 'ko': 'malgun.ttf', 'ja': 'YuGothM.ttc', 'zh_CN': 'msyh.ttc', 'zh_TW': 'msjh.ttc'};
+    final broken = <String>[];
+    for (final lang in Strings.languages.keys) {
+      final files = scripts[lang] == null
+          ? ['$roboto/Roboto-Regular.ttf', '$roboto/Roboto-Medium.ttf', '$roboto/Roboto-Bold.ttf']
+          : ['$w\\${scripts[lang]}'];
+      final found = files.where((f) => File(f).existsSync()).toList();
+      final family = 'fit-$lang';
+      await t.runAsync(() async {
+        final l = FontLoader(family);
+        for (final f in found) {
+          l.addFont(File(f).readAsBytes().then(ByteData.sublistView));
+        }
+        await l.load();
+      });
+      final settings = TestSettings()..language = lang;
+      final screens = <String, Widget Function()>{
+        'subscription': () => SubscriptionScreen(settings: settings, subs: SubscriptionService(allowRemotePromo: true)),
+        'settings': () => SettingsScreen(settings: settings, subs: SubscriptionService()),
+        'home': () => HomeScreen(settings: settings, store: MemoryStore(pcs)),
+        'failed': () => LinkScreen(
+            settings: settings,
+            store: MemoryStore(),
+            name: 'Living room PC',
+            link: (_) async => throw const ConnectionFailure('identity_changed')),
+      };
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      for (final (width, MapEntry(:key, :value)) in [for (final w in [320.0, 412.0]) for (final e in screens.entries) (w, e)]) {
+        t.view.physicalSize = Size(width, 4000) * 3;
+        await t.pumpWidget(MaterialApp(
+          theme: Sol.theme(Brightness.dark, fontFamily: found.isEmpty ? 'Roboto' : family),
+          home: Directionality(textDirection: settings.strings.isRtl ? TextDirection.rtl : TextDirection.ltr, child: value()),
+        ));
+        await t.pump(const Duration(seconds: 2));
+        final e = t.takeException();
+        if (e != null) broken.add('$lang $key $width: $e');
+        if (found.isNotEmpty && !const {'ja', 'zh_CN', 'zh_TW', 'th', 'ko'}.contains(lang)) {
+          for (final p in t.renderObjectList<RenderParagraph>(find.byType(RichText))) {
+            final text = p.text.toPlainText();
+            for (final m in RegExp(r'[^\s\-/]+').allMatches(text)) {
+              final tops = {
+                for (final b in p.getBoxesForSelection(TextSelection(baseOffset: m.start, extentOffset: m.end))) b.top.round()
+              };
+              final lines = tops.toList()..sort();
+              if (lines.length > 1 && lines.last - lines.first > 8) broken.add('$lang $key $width: "${m[0]}" splits in "$text"');
+            }
+          }
+        }
+        await t.pumpWidget(const SizedBox());
+        await t.pump(const Duration(seconds: 1));
+      }
+    }
+    expect(broken, isEmpty, reason: broken.join('\n'));
+  });
+
   test('every language has every text', () {
     final want = Strings.tables['en']!.keys.toSet();
     for (final MapEntry(:key, :value) in Strings.tables.entries) {

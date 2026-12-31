@@ -179,28 +179,31 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 10),
               SelectableText(downloadUrl, style: t.bodyMedium!.copyWith(color: c.primary, fontWeight: FontWeight.w600)),
               const SizedBox(height: 12),
-              Row(children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: downloadUrl));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(behavior: SnackBarBehavior.floating, content: Text(s['set.pc.copied'])),
-                      );
-                    },
-                    icon: const Icon(Icons.copy, size: 18),
-                    label: Text(s['set.pc.copy']),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () => launchUrl(Uri.parse(downloadUrl), mode: LaunchMode.externalApplication),
-                    icon: const Icon(Icons.open_in_new, size: 18),
-                    label: Text(s['set.pc.open']),
-                  ),
-                ),
-              ]),
+              LayoutBuilder(builder: (context, box) {
+                const tight = EdgeInsets.symmetric(horizontal: 12);
+                final copy = OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(padding: tight),
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: downloadUrl));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(behavior: SnackBarBehavior.floating, content: Text(s['set.pc.copied'])),
+                    );
+                  },
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: Text(s['set.pc.copy']),
+                );
+                final open = FilledButton.icon(
+                  style: FilledButton.styleFrom(padding: tight),
+                  onPressed: () => launchUrl(Uri.parse(downloadUrl), mode: LaunchMode.externalApplication),
+                  icon: const Icon(Icons.open_in_new, size: 18),
+                  label: Text(s['set.pc.open']),
+                );
+                // Side by side a long word would break in the middle on a narrow phone.
+                if (box.maxWidth < 300) {
+                  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [copy, const SizedBox(height: 10), open]);
+                }
+                return Row(children: [Expanded(child: copy), const SizedBox(width: 10), Expanded(child: open)]);
+              }),
             ]),
           ),
         ),
