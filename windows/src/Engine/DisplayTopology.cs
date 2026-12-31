@@ -25,7 +25,8 @@ namespace SolDisplay.Engine
     /// <summary>Reads the Windows display topology through the documented CCD API. Changes nothing.</summary>
     public static class DisplayTopology
     {
-        private const uint Supplied = 0x20, Validate = 0x40, Apply = 0x80, AllowChanges = 0x400;
+        private const uint Supplied = 0x20, Validate = 0x40, Apply = 0x80, SaveToDatabase = 0x200, AllowChanges = 0x400;
+        private const uint DatabaseCurrent = 4;
         [StructLayout(LayoutKind.Sequential, Pack = 4)]
         internal struct Path
         {
@@ -64,6 +65,8 @@ namespace SolDisplay.Engine
         [DllImport("user32.dll")] private static extern int GetDisplayConfigBufferSizes(uint flags, out uint paths, out uint modes);
         [DllImport("user32.dll")]
         private static extern int QueryDisplayConfig(uint flags, ref uint paths, [Out] Path[] p, ref uint modes, [Out] Mode[] m, IntPtr topology);
+        [DllImport("user32.dll")]
+        private static extern int QueryDisplayConfig(uint flags, ref uint paths, [Out] Path[] p, ref uint modes, [Out] Mode[] m, out int topology);
         [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref TargetName info);
         [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref SourceNameInfo info);
         [DllImport("user32.dll")] private static extern int DisplayConfigGetDeviceInfo(ref AdapterNameInfo info);
@@ -78,7 +81,13 @@ namespace SolDisplay.Engine
                 Win32(GetDisplayConfigBufferSizes(flags, out np, out nm), "GetDisplayConfigBufferSizes");
                 var paths = new Path[np];
                 modes = new Mode[nm];
-                int e = QueryDisplayConfig(flags, ref np, paths, ref nm, modes, IntPtr.Zero);
+                int e;
+                if (flags == DatabaseCurrent)
+                {
+                    int topology;
+                    e = QueryDisplayConfig(flags, ref np, paths, ref nm, modes, out topology);
+                }
+                else e = QueryDisplayConfig(flags, ref np, paths, ref nm, modes, IntPtr.Zero);
                 if (e == 122) continue; // topology changed between the two calls
                 Win32(e, "QueryDisplayConfig");
                 Array.Resize(ref paths, (int)np);
@@ -104,6 +113,13 @@ namespace SolDisplay.Engine
             var path = active.FirstOrDefault(p => IsTarget(p, target));
             return (path.Flags & 1) != 0 && active.Count(p =>
                 p.SourceAdapter == path.SourceAdapter && p.SourceId == path.SourceId) == 1;
+        }
+
+        /// <summary>True when Windows would bring this output back by itself, for example after a restart.</summary>
+        public static bool IsActiveInSavedLayout(DisplayTarget target)
+        {
+            Mode[] modes;
+            return Query(DatabaseCurrent, out modes).Any(p => IsTarget(p, target) && (p.Flags & 1) != 0);
         }
 
         internal static void Attach(DisplayTarget target, int width, int height)
@@ -133,7 +149,7 @@ namespace SolDisplay.Engine
                 Type = 1, Id = candidate.SourceId, Adapter = candidate.SourceAdapter,
                 Width = (uint)width, Height = (uint)height, Format = 4, X = right, Y = 0
             };
-            ApplyPaths(active.ToArray(), modes, "Attach independent display");
+            ApplyPaths(active.ToArray(), modes, "Attach independent display", 0);
         }
 
         internal static void Detach(DisplayTarget target)
@@ -143,13 +159,14 @@ namespace SolDisplay.Engine
             var keep = active.Where(p => !IsTarget(p, target)).ToArray();
             if (keep.Length == active.Length) return;
             if (keep.Length == 0) throw new InvalidOperationException("Cannot detach the last active display");
-            ApplyPaths(keep, modes, "Detach independent display");
+            // Saved, so Windows does not bring the unused monitor back after a restart.
+            ApplyPaths(keep, modes, "Detach independent display", SaveToDatabase);
         }
 
-        private static void ApplyPaths(Path[] paths, Mode[] modes, string operation)
+        private static void ApplyPaths(Path[] paths, Mode[] modes, string operation, uint extra)
         {
             Win32(SetDisplayConfig((uint)paths.Length, paths, (uint)modes.Length, modes, Supplied | Validate | AllowChanges), operation + " (validate)");
-            Win32(SetDisplayConfig((uint)paths.Length, paths, (uint)modes.Length, modes, Supplied | Apply | AllowChanges), operation);
+            Win32(SetDisplayConfig((uint)paths.Length, paths, (uint)modes.Length, modes, Supplied | Apply | AllowChanges | extra), operation);
         }
 
         /// <summary>Lists every output of every graphics adapter, connected or not.</summary>

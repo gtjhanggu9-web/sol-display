@@ -31,8 +31,9 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        // Google AdMob official test App ID for dev; override via -PadmobAppId=ca-app-pub-... for release builds.
+        // Google AdMob official test App ID for dev; override via -PadmobAppId or ADMOB_ANDROID_APP_ID env for release builds.
         manifestPlaceholders["admobAppId"] = (project.findProperty("admobAppId") as String?)
+            ?: System.getenv("ADMOB_ANDROID_APP_ID")?.takeIf { it.isNotBlank() }
             ?: "ca-app-pub-3940256099942544~3347511713"
     }
 

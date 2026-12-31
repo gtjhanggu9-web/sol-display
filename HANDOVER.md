@@ -25,6 +25,16 @@
   - 공용 브라우저 잠금(`%TEMP%\sol-browser-lock.lock`)이 `OwlNook-Antigravity`에 의해 점유 중(13:31:27~)이므로 해제 즉시 단일 탭으로 GitHub Releases(`v1.0.0` + `SolDisplaySetup.exe`), Firebase Console(Spark/iOS 앱/Remote Config 프로모션 해시), AdMob 운영 ID, Buildkite SOL STUDIO iOS 서명 IPA, Google Play Console & App Store Connect 구독 3종·20개 언어·심사 제출 진행.
   - 실기기: 노트9(`2884C179883F7ECE`)는 Windows PnP `OK`이나 `adb devices` 목록에 미표시(ADB 재시작 금지 준수). iPhone XS(`0000802000150DDC1E30003A`)는 USB 연결 `OK`이며 Buildkite 서명 IPA 확보 후 실기기 검증 예정.
 
+### 2026-12-31 21시 Claude 인수 후 갱신 (브랜치 `release/v1.0.0-finalize`, 위 내용보다 우선)
+- `S:`는 재부팅으로 사라진 `subst` 매핑이라 같은 폴더로 복원했다.
+- Android 운영 서명 AAB/APK(14:21~14:23 생성) 확인: `CN=Sol Display` 업로드 키 서명, 1.0.0(1), targetSdk 36, 실제 AdMob 앱 ID·단위 ID 적용, 테스트 광고 ID 없음.
+- 결함 수정: 가상 모니터 분리가 Windows에 저장되지 않아 재부팅 후 보이지 않는 모니터가 다시 켜졌다. `DisplayTopology.Detach`가 배치를 저장하고, `DisplayModes.TryApply`는 임시 변경만 사용한다. 실제 재부팅 시험은 하지 않았고 Windows 저장 배치 조회로 확인했다.
+- 새 빌드 검증: SecurityTests 28/28, DiscoveryTest 6/6, ExtendStreamTest 1080p 54.8fps·720p 27.3fps(PC 루프백), NVIDIA·소프트웨어 인코더, 설치·실행·제거, security_scan 통과.
+- 새 설치 프로그램 SHA-256: `d7ebff1c4dae3a247dd948c62b56e766dd767557f507575e349b1938ac883291`. 이전 `8720...`은 공개된 적이 없으므로 사용하지 않는다.
+- GitHub 릴리스는 인수 시점에 0건이라 사이트 다운로드가 404였다. `publish-installer.yml`이 `windows-v1.0.0`으로 한 번만 게시한다.
+- iOS GitHub Actions 실패는 코드가 아니라 macOS 러너를 배정받지 못한 것이다(job not acquired).
+- 막힌 항목: Chrome 확장 프로그램 미연결(콘솔·Buildkite 확인 불가), 노트9 ADB `read failed`(케이블 재연결 필요), iPhone 서명 IPA 없음.
+
 ## 1. Project Identity (Preserved)
 - **App Name:** Sol Display
 - **Android Package:** `com.solstudio.sol_display`

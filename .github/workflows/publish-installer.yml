@@ -1,0 +1,30 @@
+name: Publish Windows Installer
+# Publishes the tested installer committed under release/ exactly once. Never replaces an existing release.
+on:
+  push:
+    branches: [ main, 'release/**' ]
+    paths: [ 'release/SolDisplaySetup.exe' ]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: windows-v1.0.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify SHA-256
+        working-directory: release
+        run: tr -d '\r' < SolDisplaySetup.exe.sha256 | sha256sum -c -
+      - name: Create release once
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; nothing to do."
+            exit 1
+          fi
+          gh release create "$TAG" release/SolDisplaySetup.exe release/SolDisplaySetup.exe.sha256 \
+            --target "$GITHUB_SHA" --latest --title "Sol Display for Windows 1.0.0" \
+            --notes "Windows 10/11 x64 installer. Includes the MIT-licensed Virtual Display Driver v24.12.24 signed by SignPath Foundation. The installer itself is not code-signed, so Windows SmartScreen may show a notice."

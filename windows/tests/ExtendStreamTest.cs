@@ -168,6 +168,8 @@ internal static class ExtendStreamTest
             if (useDriver) VirtualDisplay.Detach(output);
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
         }
+        if (useDriver)
+            Check("saved Windows layout keeps the virtual monitor off after a restart", !DisplayTopology.IsActiveInSavedLayout(output));
         Check("physical monitor layout preserved and extra monitor removed",
             physicalBefore.SequenceEqual(ScreenCapture.ListOutputs().Select(o => o.ToString())));
         Console.WriteLine(failed == 0 ? "ALL PASS" : failed + " FAILED");

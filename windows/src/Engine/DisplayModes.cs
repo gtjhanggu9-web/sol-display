@@ -14,7 +14,6 @@ namespace SolDisplay.Engine
     public static class DisplayModes
     {
         private const int EnumCurrentSettings = -1;
-        private const uint CdsUpdateregistry = 0x00000001;
         private const uint CdsTest = 0x00000002;
         private const uint DmPelsWidth = 0x00080000;
         private const uint DmPelsHeight = 0x00100000;
@@ -85,7 +84,8 @@ namespace SolDisplay.Engine
             }
             if (ChangeDisplaySettingsExW(deviceName, ref dm, IntPtr.Zero, CdsTest, IntPtr.Zero) != 0)
                 return false;
-            return ChangeDisplaySettingsExW(deviceName, ref dm, IntPtr.Zero, CdsUpdateregistry, IntPtr.Zero) == 0;
+            // Temporary change: the monitor only exists for the session, and Windows refuses to store modes for it.
+            return ChangeDisplaySettingsExW(deviceName, ref dm, IntPtr.Zero, 0, IntPtr.Zero) == 0;
         }
     }
 }
