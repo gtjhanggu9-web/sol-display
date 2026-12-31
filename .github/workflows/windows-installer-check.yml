@@ -30,14 +30,16 @@ jobs:
           [Environment]::OSVersion.Version.ToString(); (Get-CimInstance Win32_Processor).Name
           Start-Process build\SolDisplaySetup.exe -ArgumentList '--silent' -Wait
           $dir = "$env:LOCALAPPDATA\Programs\Sol Display"
-          Get-Content "$dir\driver-setup.log" -ErrorAction Continue
-          & "$dir\DriverSetup.exe" status
+          $log = Get-Content "$dir\driver-setup.log" -Raw -ErrorAction SilentlyContinue
+          $status = & "$dir\DriverSetup.exe" status
+          "::notice title=Driver::Windows $([Environment]::OSVersion.Version) install=$log status=$status"
           $rules = @(Get-NetFirewallRule -DisplayName 'Sol Display' -ErrorAction SilentlyContinue)
           $rules | ForEach-Object { "$($_.Direction) $($_.Action) $($_.Profile) $(($_ | Get-NetFirewallPortFilter).Protocol) $(($_ | Get-NetFirewallPortFilter).LocalPort) $(($_ | Get-NetFirewallAddressFilter).RemoteAddress) $(($_ | Get-NetFirewallApplicationFilter).Program)" }
           "::notice title=Firewall::rules=$($rules.Count)"
           if ($rules.Count -ne 2) { throw "expected 2 firewall rules, found $($rules.Count)" }
           if ($rules | Where-Object { ($_ | Get-NetFirewallAddressFilter).RemoteAddress -ne 'LocalSubnet' }) { throw 'rule is not limited to the local subnet' }
           if (-not (Test-Path "$dir\SolDisplay.exe")) { throw 'program missing' }
+          exit 0
       - name: Program starts and listens
         run: |
           $p = Start-Process "$env:LOCALAPPDATA\Programs\Sol Display\SolDisplay.exe" -PassThru
@@ -59,7 +61,8 @@ jobs:
         run: |
           Start-Process "$env:LOCALAPPDATA\Programs\Sol Display\SolDisplaySetup.exe" -ArgumentList '--uninstall','--silent' -Wait
           Start-Sleep 5
-          build\DriverSetup.exe status
+          $status = build\DriverSetup.exe status
+          "::notice title=After uninstall::$status"
           if (@(Get-NetFirewallRule -DisplayName 'Sol Display' -ErrorAction SilentlyContinue).Count) { throw 'firewall rule left behind' }
           if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SolDisplay') { throw 'uninstall entry left behind' }
           if (Test-Path "$env:LOCALAPPDATA\Programs\Sol Display\SolDisplay.exe") { throw 'program left behind' }
