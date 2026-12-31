@@ -59,19 +59,23 @@ Stream<FoundPc> findPcs({
         }
       }, onError: (Object _) {});
 
-      final to = targets ?? await _broadcastAddresses();
-      void send() {
-        for (final a in to) {
+      // iOS blocks broadcasts without a special entitlement, so ask each neighbour directly there.
+      final sweep = targets == null && Platform.isIOS;
+      final to = targets ?? (sweep ? await _neighbours() : await _broadcastAddresses());
+      Future<void> send() async {
+        for (var i = 0; i < to.length && !out.isClosed; i++) {
           try {
-            s.send(ask, a, port);
+            s.send(ask, to[i], port);
           } on SocketException {
-            // This network refuses broadcasts; another one may still answer.
+            // This address or network refuses the question; another one may still answer.
           }
+          if (i % 32 == 31) await Future<void>.delayed(const Duration(milliseconds: 10));
         }
       }
 
-      send();
-      repeat = Timer.periodic(const Duration(seconds: 1), (_) => send());
+      if (out.isClosed) return;
+      unawaited(send());
+      repeat = Timer.periodic(Duration(seconds: sweep ? 2 : 1), (_) => unawaited(send()));
       end = Timer(duration, stop);
     } on SocketException {
       await stop();
@@ -93,4 +97,20 @@ Future<List<InternetAddress>> _broadcastAddresses() async {
     }
   }
   return [for (final a in all) InternetAddress(a)];
+}
+
+Future<List<InternetAddress>> _neighbours() async => [
+      for (final i in await NetworkInterface.list(type: InternetAddressType.IPv4))
+        for (final a in i.addresses) ...neighboursOf(a),
+    ];
+
+/// Every other host in the /24 around a private address; nothing for public (cellular) addresses.
+List<InternetAddress> neighboursOf(InternetAddress own) {
+  final b = own.rawAddress;
+  final private = b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] < 32) || (b[0] == 192 && b[1] == 168);
+  if (!private) return const [];
+  return [
+    for (var h = 1; h < 255; h++)
+      if (h != b[3]) InternetAddress('${b[0]}.${b[1]}.${b[2]}.$h'),
+  ];
 }
