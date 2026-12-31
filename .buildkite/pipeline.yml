@@ -1,6 +1,6 @@
 # Buildkite SOL STUDIO pipeline for Sol Display iOS (macOS agent) & Flutter verification
 steps:
-  - label: ":flutter: Analyze & Test (20 languages + Free/Premium + Promo)"
+  - label: ":flutter: Analyze & Test (20 languages + Free/Premium + iOS/Android Policy)"
     key: "test"
     commands:
       - cd mobile
@@ -14,14 +14,25 @@ steps:
     commands:
       - cd mobile
       - flutter pub get
-      - cd ios && pod install && cd ..
+      - |
+        if [ -n "${GOOGLE_SERVICE_INFO_PLIST_B64:-}" ]; then
+          echo "${GOOGLE_SERVICE_INFO_PLIST_B64}" | base64 --decode > ios/Runner/GoogleService-Info.plist
+        fi
+        if [ -n "${ADMOB_IOS_APP_ID:-}" ]; then
+          /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier ${ADMOB_IOS_APP_ID}" ios/Runner/Info.plist
+        fi
+        if [ -f ios/Podfile ]; then
+          (cd ios && pod install)
+        fi
       - |
         if [ -n "${IOS_EXPORT_OPTIONS_PLIST:-}" ] && [ -f "${IOS_EXPORT_OPTIONS_PLIST}" ]; then
           flutter build ipa --release --export-options-plist="${IOS_EXPORT_OPTIONS_PLIST}" \
             --dart-define=ADMOB_IOS_APP_OPEN="${ADMOB_IOS_APP_OPEN:-}" \
             --dart-define=ADMOB_IOS_BANNER="${ADMOB_IOS_BANNER:-}"
         else
-          flutter build ios --release --no-codesign
+          flutter build ios --release --no-codesign \
+            --dart-define=ADMOB_IOS_APP_OPEN="${ADMOB_IOS_APP_OPEN:-}" \
+            --dart-define=ADMOB_IOS_BANNER="${ADMOB_IOS_BANNER:-}"
         fi
     artifact_paths:
       - "mobile/build/ios/ipa/*.ipa"

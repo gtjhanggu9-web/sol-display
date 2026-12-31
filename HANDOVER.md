@@ -2,14 +2,28 @@
 
 ## 2026-12-31 출시 검증 상태
 
-- 기준 커밋은 `eff1431`이다. 기존 미커밋 변경을 보존했다. Firebase Android 클라이언트 설정은 `sol-display` / `com.solstudio.sol_display`와 일치하며 작업 트리에만 유지한다.
-- Windows 10 22H2 x64에서 공식 v24.12.24 패키지(드라이버 버전 `11.30.4.434`)가 표준 SetupAPI로 설치되고 PnP 오류 없이 별도 화면을 생성했다. INF·CAT·DLL은 공식 ZIP과 해시가 일치했다. CAT·DLL Authenticode 서명은 SignPath Foundation으로 검증됐다. 기존 드라이버 저장소 패키지는 유지했다.
-- `build\ExtendStreamTest.exe 8 --virtual`와 `build\ExtendStreamTest.exe 8 --virtual --free` 통과. Intel VGA 없이 독립 소스, 창 이동, 720p↔1080p 전환, H.264 키프레임·순서, 분리와 물리 화면 배치를 확인했다. NVIDIA MFT로 1080p 50.9fps, 720p 26.6fps였다. 제어 메시지의 로컬 TLS 왕복은 각각 14.14ms, 14.03ms였다. 모바일 영상 지연과 60fps는 미검증이다.
-- Windows 앱은 승인된 세션에 확장 경로를 연결하고 마지막 세션 종료 시 분리한다. 일반 PC 경로는 Sol Display가 등록한 가상 장치를 식별한다. 화면이 없으면 앱은 연결 오류를 반환한다. 실제 휴대폰으로 이 경로와 QR·Wi-Fi·입력·회전·재연결을 검증해야 한다.
-- 노트9 `SM-N960N`, Android 10을 ADB로 확인했다. 이후 나타났다 사라지는 USB 전송 상태로 라이브 테스트가 완료되지 않았다. iPhone은 Windows USB에서 표시됐으나 iPhone XS 모델 확인과 앱 테스트는 미완료다. 두 기기의 공용 잠금은 테스트 실행에만 사용한다.
-- Android 보유 빌드 `1.0.0+1` AAB의 기존 업로드 서명을 확인했다. 운영 광고 ID와 Firebase 운영 설정을 확인한 뒤 새 AAB가 필요하다. Buildkite SOL STUDIO에는 확인 당시 `Mac check`만 있었고 Sol Display IPA는 없다.
-- 공개 GitHub 저장소는 존재하나 브랜치, Pages, 공개 릴리스가 확인되지 않았다. Play Console 검색과 App Store Connect 기존 목록에서는 Sol Display가 확인되지 않았다. 앱 식별자와 운영 등록 현황을 확인한 뒤 심사 제출한다.
-- Apple 심사 가이드 3.1.1은 자체 잠금 해제로 앱 기능을 제공하는 것을 허용하지 않는다. Remote Config의 클라이언트 파라미터는 사용자에게 읽힐 수 있다. 프로모션의 iOS 배포 방식과 권한 검증은 출시 전에 해결해야 한다. 초기 강제 업데이트 기본값은 `false`다.
+- 기준 커밋 `eff1431` 및 GPT Codex 미커밋 변경 전체를 보존하고, 최신 검증·수익화 준수 변경을 커밋 `ac06ebc`로 `https://github.com/gtjhanggu9-web/sol-display` (`main`, `gh-pages`, 태그 `v1.0.0`)에 푸시했다.
+- **GitHub Pages 공식 사이트 공개 및 검증 완료 (모두 HTTP 200)**:
+  - 메인 다운로드 페이지: `https://gtjhanggu9-web.github.io/sol-display/` (라이브 SHA-256 `8720164298129f5ab31c7fe8542fe24b5cf7effeaa641a15b5f274912cd19861` 일치 확인)
+  - 개인정보처리방침: `https://gtjhanggu9-web.github.io/sol-display/privacy.html`
+  - 이용약관: `https://gtjhanggu9-web.github.io/sol-display/terms.html`
+  - 고객지원: `https://gtjhanggu9-web.github.io/sol-display/support.html`
+- **Windows 독립 확장 모니터·인코더·설치 프로그램 검증 완료**:
+  - 공식 `MttVDD v24.12.24` (`DriverVer 11.30.4.434`, MIT, SignPath Foundation Authenticode 서명 Valid)로 Windows 10 22H2 x64에서 PnP 오류 없이 독립 확장 모니터 동작 확인.
+  - `SecurityTests.exe` (28/28 PASS), `DiscoveryTest.exe` (6/6 PASS), `StreamTest.exe` (1920x1080 52.2fps PASS).
+  - 하드웨어 인코더 `EngineBench.exe`: `NVIDIA H.264 Encoder MFT (hw=True)` 1920x1080 avg 4.10ms (p50 3.70, p95 5.59, buffered 0) PASS.
+  - 소프트웨어 대체 인코더 `EngineBench.exe --software`: `Microsoft H264 Software (hw=False)` 1920x1080 avg 7.58ms (p50 6.82, p95 11.66, buffered 0) PASS.
+  - `ExtendStreamTest.exe 6 --virtual` (1080p 43.5fps, CPU 6%, 루프백 제어 RTT 8.14ms) 및 `--virtual --free` (720p 27.5fps, CPU 7%, RTT 7.76ms) 모두 통과, 720p↔1080p 전환·창 이동·분리 후 물리 모니터 배치 원복 검증.
+  - `SolDisplaySetup.exe` (SHA-256: `8720164298129f5ab31c7fe8542fe24b5cf7effeaa641a15b5f274912cd19861`) 설치·제거 검증 통과 (`--silent --no-driver --no-desktop` 설치 → 파일/시작메뉴 바로가기/Uninstall 레지스트리 등록 확인 → `--uninstall --silent --keep-driver` 제거 → 디렉터리·바로가기·레지스트리 삭제 및 기존 가상 드라이버 유지 확인).
+- **모바일 수익화·Firebase·테스트 검증 완료**:
+  - **iOS 정책 준수 완료**: `SubscriptionService` (`allowRemotePromo = !Platform.isIOS`) 및 `SubscriptionScreen`에서 iOS 자체 프로모션 입력·해제 기능을 완전히 제거하고 Apple 공식 구독 + `InAppPurchaseStoreKitPlatformAddition.presentCodeRedemptionSheet()` 공식 오퍼 코드 시트만 사용하도록 수정.
+  - **Android Firebase 연동 수정**: `mobile/android/settings.gradle.kts` 및 `app/build.gradle.kts`에 `com.google.gms.google-services` 4.4.2 플러그인 조건부 적용 추가 (`google-services.json` → `values.xml` 생성 및 `assembleDebug` 성공 확인).
+  - **모바일 검증**: `flutter analyze` (0 issues), `flutter test` (34/34 PASS, iOS/Android 프로모션 분리 테스트 포함), 20개 언어 스토어 설명에 기기·네트워크 환경 의존 안내 반영, Google Play 120장(1080×1920/1024×500) + App Store 200장(`build/store-ios/` 1290×2796 및 2048×2732) 준비 완료.
+  - **보안 스캔**: `security_scan.py` (318 파일, 373 히스토리 블롭, 2 아카이브, 100 패키지) PASS, 프로모션 원문 노출 0건.
+- **Google Drive 백업 갱신 완료**: `G:\내 드라이브\앱별_최신_프로젝트_ZIP_백업\SolDisplay\SolDisplay_20261231_v1.0.0.zip` (334 entries, 30,617,708 bytes, SHA-256 `9fc4d3400c8f19ffa11301f574fedd5aaca417210fa0fc098e9320dcfd34953b`, 무결성 PASS).
+- **대기·잔여 작업**:
+  - 공용 브라우저 잠금(`%TEMP%\sol-browser-lock.lock`)이 `OwlNook-Antigravity`에 의해 점유 중(13:31:27~)이므로 해제 즉시 단일 탭으로 GitHub Releases(`v1.0.0` + `SolDisplaySetup.exe`), Firebase Console(Spark/iOS 앱/Remote Config 프로모션 해시), AdMob 운영 ID, Buildkite SOL STUDIO iOS 서명 IPA, Google Play Console & App Store Connect 구독 3종·20개 언어·심사 제출 진행.
+  - 실기기: 노트9(`2884C179883F7ECE`)는 Windows PnP `OK`이나 `adb devices` 목록에 미표시(ADB 재시작 금지 준수). iPhone XS(`0000802000150DDC1E30003A`)는 USB 연결 `OK`이며 Buildkite 서명 IPA 확보 후 실기기 검증 예정.
 
 ## 1. Project Identity (Preserved)
 - **App Name:** Sol Display
