@@ -1,5 +1,5 @@
 TITLE:
-Sol Display — Второй монитор ПК
+Sol Display: второй монитор ПК
 
 SHORT DESCRIPTION:
 Смартфон или планшет как расширенный монитор Windows.

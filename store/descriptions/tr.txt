@@ -1,5 +1,5 @@
 TITLE:
-Sol Display — PC Genişletilmiş Ekran
+Sol Display: İkinci PC Ekranı
 
 SHORT DESCRIPTION:
 Telefonunuzu veya tabletinizi Windows için ikinci monitör yapın.

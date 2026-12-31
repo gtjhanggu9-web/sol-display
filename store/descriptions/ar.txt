@@ -1,5 +1,5 @@
 TITLE:
-Sol Display — شاشة ثانية للكمبيوتر
+Sol Display: شاشة PC ثانية
 
 SHORT DESCRIPTION:
 حوّل هاتفك أو جهازك اللوحي إلى شاشة ممتدة مستقلة لنظام Windows.

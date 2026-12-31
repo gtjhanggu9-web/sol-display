@@ -1,5 +1,5 @@
 TITLE:
-Sol Display — PC विस्तारित मॉनिटर
+Sol Display: दूसरा PC मॉनिटर
 
 SHORT DESCRIPTION:
 फ़ोन या टैबलेट को Windows PC का दूसरा विस्तारित मॉनिटर बनाएँ।

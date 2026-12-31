@@ -1,5 +1,5 @@
 TITLE:
-Sol Display — Secondo monitor PC
+Sol Display: Monitor esteso PC
 
 SHORT DESCRIPTION:
 Trasforma telefono o tablet in un monitor esteso per Windows.

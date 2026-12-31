@@ -1,5 +1,5 @@
 TITLE:
-Sol Display — Monitor Ekstensi PC
+Sol Display: Monitor Ekstensi
 
 SHORT DESCRIPTION:
 Jadikan ponsel atau tablet sebagai monitor ekstensi Windows.

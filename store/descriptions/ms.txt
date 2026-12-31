@@ -1,5 +1,5 @@
 TITLE:
-Sol Display — Monitor Lanjutan PC
+Sol Display: Monitor Lanjutan
 
 SHORT DESCRIPTION:
 Jadikan telefon atau tablet sebagai monitor lanjutan Windows.
