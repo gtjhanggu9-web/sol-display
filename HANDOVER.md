@@ -1,6 +1,19 @@
 # Sol Display — Project Handover & Technical Reference
 
-## 2027-01-01 02시 갱신 (가장 최신, 아래 내용보다 우선)
+## 2027-01-01 04시 갱신 (가장 최신, 아래 내용보다 우선)
+
+- **제출 대상 AAB: 03:40 빌드**, SHA-256 `F1AC100DB8A0104228D4C882DC2CBD77537681C879F26C0BA20B486E00B194E2` (서명, 실제 광고 ID 확인). 01:58 빌드와의 차이는 iOS PC 검색 방식뿐이다. 노트9에는 01:58 빌드로 검증했다.
+- **App Store Connect** 앱 `6854802761`, 버전 1.0.0, 승인 후 자동 출시. 20개 언어 정보(`store/ios-metadata.json`), 이미지 200장, 구독 3종(그룹 `22790852`, 175개국 가격, `store/subscriptions.json`), 연령 등급, 무료 가격, 개인정보 항목, 심사 안내문 등록 완료. 남은 것: 빌드 업로드, 심사 연락처, 제출.
+- App Store용 문구와 이미지에는 다른 모바일 플랫폼(Galaxy, Android) 이름을 넣지 않는다. 반려 사유다.
+- Apple 번들 ID `com.solstudio.solDisplay` 등록(팀 9NFJ9FW2N8).
+- **AdMob iOS**: 앱 `ca-app-pub-7525790958318354~4150079988`, 오프닝 `/2840278419`, 배너 `/2762112164` (기존 항목 재사용).
+- **Buildkite** 파이프라인 `sol-studio/sol-display-ios`. 환경변수 `RELEASE=1`로 직접 빌드하면 서명 후 업로드한다. 클러스터 비밀값 `SOLDISPLAY_IOS` 하나가 필요하고, `tools/copy_ios_secret.ps1`이 값을 클립보드에 넣는다.
+- **Play Console**: 앱이 아직 없다. 앱 만들기에는 개발자 프로그램 정책과 미국 수출법 동의가 필요해 사용자 확인을 기다린다.
+- iOS는 Apple 허가 없이 UDP 브로드캐스트를 막으므로, iPhone에서는 같은 /24 대역 주소에 하나씩 물어 PC를 찾는다(`discovery.dart`). 실기기 확인은 아직이다.
+- 스토어 이미지는 언어별 실제 PC 창으로 다시 만들었다. `UiRender.exe <폴더> <언어> [ios]` 후 `render_store.py [--ios]`.
+- GitHub Actions iOS 실패는 macOS 장비를 배정받지 못한 것이며 코드 문제가 아니다.
+
+## 2027-01-01 02시 갱신
 
 - **제출 대상 AAB: 01:58 빌드** (`mobile/build/app/outputs/bundle/release/app-release.aab`, SHA-256 `EB82285BD373066B38CF44F929558D728A1417FBEEB2961C9E63429DD92832A7`). 이전 AAB는 제출하지 않는다.
 - **Windows 설치 프로그램 1.0.1 게시** (`windows-v1.0.1`, SHA-256 `c0d6aa2658bf72491d537c33f828e1f856cee04033d63d737b7abc1225ff7939`, 사이트 반영). 1.0.0은 SignPath 게시자를 신뢰한 적 없는 PC에서 드라이버 설치가 0xE0000242로 실패한다. 개발 PC는 이미 신뢰 등록돼 있어 드러나지 않았다. 1.0.1은 Windows 표준 게시자 확인 창을 띄운다.
