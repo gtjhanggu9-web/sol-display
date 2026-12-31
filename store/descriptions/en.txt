@@ -1,5 +1,5 @@
 TITLE:
-Sol Display — PC Extended Monitor
+Sol Display: Extended Monitor
 
 SHORT DESCRIPTION:
 Turn your phone or tablet into a true Windows extended monitor over Wi-Fi.

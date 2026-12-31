@@ -37,7 +37,7 @@ Sol Display는 별도의 유료 서버 없이 내 Wi-Fi 안에서 TLS 1.2 암호
 * Windows PC 프로그램은 공식 다운로드 페이지에서 무료로 설치할 수 있습니다."""
     ),
     "en": (
-        "Sol Display — PC Extended Monitor",
+        "Sol Display: Extended Monitor",
         "Turn your phone or tablet into a true Windows extended monitor over Wi-Fi.",
         """Place your smartphone or tablet next to your Windows PC and use it as a real independent extended monitor.
 Sol Display connects directly over your local Wi-Fi with pinned TLS 1.2 encryption — no paid relay servers required.
@@ -71,19 +71,19 @@ EXTRA_SHORT = {
     "zh_TW": ("Sol Display — 電腦延伸副螢幕", "將手機或平板化作 Windows 電腦的獨立延伸顯示器。"),
     "de": ("Sol Display — PC Zweitmonitor", "Smartphone oder Tablet als echter erweiterter Windows-Monitor."),
     "fr": ("Sol Display — Second écran PC", "Transformez votre téléphone ou tablette en écran étendu Windows."),
-    "es": ("Sol Display — Monitor extendido PC", "Usa tu teléfono o tablet como monitor extendido de Windows."),
+    "es": ("Sol Display: Monitor extendido", "Usa tu teléfono o tablet como monitor extendido de Windows."),
     "it": ("Sol Display — Secondo monitor PC", "Trasforma telefono o tablet in un monitor esteso per Windows."),
-    "pt": ("Sol Display — Monitor estendido PC", "Use seu celular ou tablet como monitor estendido do Windows."),
+    "pt": ("Sol Display: Monitor estendido", "Use seu celular ou tablet como monitor estendido do Windows."),
     "nl": ("Sol Display — Tweede pc-monitor", "Gebruik je telefoon of tablet als uitgebreid Windows-scherm."),
     "pl": ("Sol Display — Drugi monitor PC", "Użyj telefonu lub tabletu jako rozszerzonego monitora Windows."),
-    "ru": ("Sol Display — Второй монитор ПК", "Смартфон или планшет как расширенный монитор Windows."),
+    "ru": ("Sol Display: второй монитор ПК", "Смартфон или планшет как расширенный монитор Windows."),
     "vi": ("Sol Display — Màn hình phụ PC", "Biến điện thoại hoặc máy tính bảng thành màn hình mở rộng Windows."),
     "th": ("Sol Display — จอขยายสำหรับพีซี", "เปลี่ยนมือถือหรือแท็บเล็ตเป็นจอขยายอิสระสำหรับ Windows"),
-    "id": ("Sol Display — Monitor Ekstensi PC", "Jadikan ponsel atau tablet sebagai monitor ekstensi Windows."),
-    "ms": ("Sol Display — Monitor Lanjutan PC", "Jadikan telefon atau tablet sebagai monitor lanjutan Windows."),
-    "hi": ("Sol Display — PC विस्तारित मॉनिटर", "फ़ोन या टैबलेट को Windows PC का दूसरा विस्तारित मॉनिटर बनाएँ।"),
-    "ar": ("Sol Display — شاشة ثانية للكمبيوتر", "حوّل هاتفك أو جهازك اللوحي إلى شاشة ممتدة مستقلة لنظام Windows."),
-    "tr": ("Sol Display — PC Genişletilmiş Ekran", "Telefonunuzu veya tabletinizi Windows için ikinci monitör yapın."),
+    "id": ("Sol Display: Monitor Ekstensi", "Jadikan ponsel atau tablet sebagai monitor ekstensi Windows."),
+    "ms": ("Sol Display: Monitor Lanjutan", "Jadikan telefon atau tablet sebagai monitor lanjutan Windows."),
+    "hi": ("Sol Display: दूसरा PC मॉनिटर", "फ़ोन या टैबलेट को Windows PC का दूसरा विस्तारित मॉनिटर बनाएँ।"),
+    "ar": ("Sol Display: شاشة PC ثانية", "حوّل هاتفك أو جهازك اللوحي إلى شاشة ممتدة مستقلة لنظام Windows."),
+    "tr": ("Sol Display: İkinci PC Ekranı", "Telefonunuzu veya tabletinizi Windows için ikinci monitör yapın."),
 }
 
 ALL_LANGS = ["ko", "en", *EXTRA_SHORT.keys()]
@@ -94,7 +94,7 @@ for code in ALL_LANGS:
         title, short = EXTRA_SHORT[code]
         full = build(code)
     # Store limits: Google 30/80/4000, App Store 30/-/4000 characters.
-    assert len(title) <= 50 and len(short) <= 80 and len(full) <= 4000, code
+    assert len(title) <= 30 and len(short) <= 80 and len(full) <= 4000, code
     (OUT / f"{code}.txt").write_text(
         f"TITLE:\n{title}\n\nSHORT DESCRIPTION:\n{short}\n\nFULL DESCRIPTION:\n{full}\n",
         encoding="utf-8",

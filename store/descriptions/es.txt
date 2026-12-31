@@ -1,5 +1,5 @@
 TITLE:
-Sol Display — Monitor extendido PC
+Sol Display: Monitor extendido
 
 SHORT DESCRIPTION:
 Usa tu teléfono o tablet como monitor extendido de Windows.
