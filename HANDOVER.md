@@ -1,6 +1,85 @@
 # Sol Display — Project Handover & Technical Reference
 
-## 2027-01-01 07시 갱신 (가장 최신, 아래 내용보다 우선)
+## 새 계정 인수인계 (2027-01-01 08시, 이 절만 읽고 시작)
+
+이전 기록은 아래에 그대로 있다. 서로 다르면 이 절이 맞다.
+
+### 1. 작업 폴더
+- 실제 경로: `C:\Users\user\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\scratch-workspaces\ddcebc45-c09c-4a9c-8e4e-954c1c1b108a\3b6dd86b-308f-4789-bdcc-2e649b612afa\scratch-2026-12-30-71f875`
+- `S:`는 이 폴더의 별칭이다. 재부팅 등으로 사라지면 PowerShell에서 다시 만든다.
+  `subst S: "C:\Users\user\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\scratch-workspaces\ddcebc45-c09c-4a9c-8e4e-954c1c1b108a\3b6dd86b-308f-4789-bdcc-2e649b612afa\scratch-2026-12-30-71f875"`
+- `V:`는 OwlNook 폴더다. 건드리지 않는다.
+- 저장소: `https://github.com/gtjhanggu9-web/sol-display` (공개). 작업 브랜치 `release/v1.0.0-finalize`, 사이트는 `gh-pages`. 앱 소스의 마지막 변경 커밋은 `a7b488b`이고 그 뒤는 문서만 바뀌었다.
+- `release/**`에 푸시하면 GitHub iOS CI가 돈다. 문서만 바꿀 때는 커밋 제목에 `[skip ci]`를 넣는다.
+
+### 2. Android 빌드
+- **유효한 AAB:** `S:\mobile\build\app\outputs\bundle\release\app-release.aab`, 1.0.0(1), 소스 `a7b488b`, SHA-256 `D5CA82C1EF32DC8E83E09AF30070AC6F7A72415FAE67E18DB3AB2FA7E108E038`
+- 같은 소스의 APK: `S:\mobile\build\app\outputs\flutter-apk\app-release.apk`, SHA-256 `7541178B6413AEB34D03199F95E3448CCF61F4CE160A683C91B70070FC152C06`
+- 확인함: 업로드 키 서명(이전 AAB와 동일), targetSdk 36, AAB의 실제 AdMob 앱·오프닝·배너 ID, `dart analyze` 0건, `flutter test` 41 통과·2 건너뜀. **노트9에서는 아직 실행하지 않았다.**
+- **제출 금지:** 07:08 빌드(`D1B9CD1D…`)와 그 이전 빌드 전부. 07:08 빌드는 동의 확인 전에 광고를 요청할 수 있는 결함이 있다. 03:40 빌드는 `mobile\build\app\outputs\previous-20270101-0340`에 보관만 한다.
+- 다시 빌드할 때(1~3분, 다른 앱의 Gradle 빌드와 겹치지 않게):
+  1. `$env:ADMOB_ANDROID_APP_ID='ca-app-pub-7525790958318354~5691914871'`
+  2. `S:\tools\build_signed_android.ps1 '--dart-define=ADMOB_ANDROID_APP_OPEN=ca-app-pub-7525790958318354/2142863743' '--dart-define=ADMOB_ANDROID_BANNER=ca-app-pub-7525790958318354/8475447152'`
+  - 출력을 PowerShell의 `*>`로 돌리면 Flutter 경고가 오류로 처리돼 멈춘다. `cmd /c "powershell -File ... > log 2>&1"`을 쓴다.
+
+### 3. Google Play (앱 ID `4972729816296552282`, 패키지 `com.solstudio.sol_display`)
+개발자 계정 주소: `https://play.google.com/console/u/0/developers/9053743634689200503/app/4972729816296552282/app-dashboard`
+
+끝난 것:
+- 앱 생성(기본 언어 ko-KR, 앱, 무료). 개발자 프로그램 정책과 미국 수출법 선언에 동의함.
+- 기본 스토어 등록정보 글 20개 언어를 임시보관함에 저장. 가져온 19개 언어는 원본과 글자까지 같은지 확인함.
+- 한국어 이미지 전부(아이콘, 그래픽, 휴대전화 5장), 튀르키예어 그래픽 이미지.
+
+남은 것:
+- 튀르키예어 휴대전화 스크린샷 5장, 나머지 18개 언어의 그래픽과 스크린샷. 언어별 이름을 붙인 파일이 `S:\mobile\build\play-images\<Play 언어 코드>_1~5.png`, `_feature.png`에 있다(원본 `store/<언어>/1~6.png`). 튀르키예어 1, 2, 3, 5번은 애셋 라이브러리에 이미 올라가 있다.
+  - 방법: 언어를 고르고, 해당 칸의 "애셋 라이브러리 열기"를 누른 뒤 그 버튼이 비활성으로 바뀐 것을 확인하고, 패널의 "업로드"로 한 장씩 올린다. 올린 파일은 그 칸에 자동으로 붙는다. 버튼이 화면 밖이면 클릭이 먹지 않아 파일이 라이브러리에만 들어간다(튀르키예어가 이렇게 실패했다). 스크립트로 `scrollIntoView` 후 클릭하면 된다.
+- 등록정보의 "다음" 단계, 스토어 설정(카테고리 도구, 연락처, 웹사이트).
+- 구독 3종, 앱 콘텐츠(처리방침, 광고, 앱 액세스, 콘텐츠 등급, 타겟층, 데이터 보안, 광고 ID 등), 국가, AAB 업로드, 제출. 값은 `store/play-registration.md`와 `store/subscriptions.json`에 있다.
+
+### 4. App Store (앱 ID `6854802761`, 번들 `com.solstudio.solDisplay`)
+- 끝난 것: 버전 1.0.0, 20개 언어 정보, 이미지 200장, 구독 3종, 연령 등급, 가격, 개인정보 항목, 심사 안내문, 심사 연락처, 승인 후 자동 출시. 상태는 제출 준비 중.
+- 남은 것: 서명 빌드 업로드, 빌드 선택, iPhone XS 확인, 제출.
+
+**사용자 결정 대기: 암호화 수출 신고.** 앱은 화면 전송에 iOS 내장이 아닌 표준 암호화(Dart TLS)를 쓰는데 `Info.plist`의 `ITSAppUsesNonExemptEncryption`은 `false`다. Apple 안내상 프랑스에 배포할 때만 프랑스 신고 서류가 필요하다. 선택지는 (1) 프랑스를 빼고 진행(추천), (2) 프랑스 서류를 준비한 뒤 제출, (3) 보류. **답이 있기 전에는 `RELEASE=1` 빌드를 돌리지 않는다.** 이 값도, 콘솔의 암호화 질문도 사용자 답 없이 바꾸거나 답하지 않는다.
+
+### 5. iOS 빌드 (Buildkite)
+- 파이프라인 `https://buildkite.com/sol-studio/sol-display-ios`, 브랜치 `release/v1.0.0-finalize`, 환경변수 `RELEASE=1`. 스크립트는 `.buildkite/ios.sh`.
+- `RELEASE=1`은 서명한 뒤 **항상 App Store Connect에 업로드한다.** 업로드 없이 서명만 하는 방식은 없고, 그 IPA는 iPhone에 직접 설치할 수 없다. iPhone XS 확인은 업로드 후 TestFlight가 필요하다.
+- 서명 빌드는 아직 한 번도 시작하지 않았다. 서명과 업로드가 되는지 미확인이다. 무료 사용량을 먼저 확인하고 초과 결제는 하지 않는다.
+
+### 6. AdMob
+- Android: 위 2번의 ID. iOS: 앱 `ca-app-pub-7525790958318354~4150079988`, 오프닝 `/2840278419`, 배너 `/2762112164`.
+- 남은 것: 유럽 동의 메시지를 Android와 iOS 앱에 게시하고 개인정보 옵션(동의 변경)을 켠다. 앱은 동의 확인이 끝난 뒤에만 광고를 요청하며, 필요한 지역에서만 설정에 "광고 개인정보 설정"이 나온다. 실제 동의 창은 메시지를 게시한 뒤 실기기에서 확인한다.
+
+### 7. 공용 잠금과 순서
+- `%TEMP%`의 `sol-browser-lock.lock`, `sol-device-lock-note9.lock`, `sol-device-lock-iphone-xs.lock`. 내용은 `owner=SolDisplay-Claude`와 `acquired=<ISO 시각>`. 파일이 없을 때만 새로 만들고(CreateNew), 자기 것만 지운다. 다른 세션의 잠금은 지우지 않는다.
+- 실기기 순서는 Solpick → OwlNook → SolDisplay. 인수인계 시점에 SolDisplay가 잡은 잠금은 없다.
+- 콘솔 작업은 사용자가 로그인해 둔 Chrome에 DevTools MCP로 연결한다(포트 9222, `--autoConnect`). 새 연결마다 사용자가 Chrome에서 **허용**을 눌러야 한다. 기본 도구는 60초에 요청이 끊긴다. 도구를 임시 폴더에 복사해 `config/browser-options.js`의 `BROWSER_CONNECTION_TIMEOUT_MS`와 `daemon/client.js`의 `SEND_COMMAND_TIMEOUT`을 30분으로 늘리고, 요청은 **하나만** 보낸 뒤 연결을 유지해 재사용한다. 허용을 대신 누르지 않는다.
+
+### 8. 비밀값 위치 (값은 어디에도 적지 않는다)
+- Android 업로드 키: `%USERPROFILE%\.soldisplay-keys\`의 `upload.jks`, `upload.password.dpapi`. 비밀번호는 이 Windows 계정에서만 풀린다. 빌드 스크립트가 알아서 읽는다.
+- iOS: Buildkite 클러스터 비밀값 `SOLDISPLAY_IOS`. 등록이 끝났으니 다시 등록하지 않는다.
+
+### 9. 사용자가 승인한 것과 금지한 것
+- 승인(2027-01-01, 총괄 대화): 프로젝트 폴더 접근, PC 조작, 빌드, 실기기 검증, 스토어 등록, 심사 제출, Play 앱 생성 관련 동의, 닿아에 등록된 Apple 심사 연락처 재사용.
+- 금지: 유료 결제, Firebase Blaze, Codemagic, PC 재부팅과 로그아웃, 보안 우회, Buildkite 초과 결제, 닿아·꿀벌라이더·자체 지도 등 다른 프로젝트 변경. 전면·보상형 광고.
+- 작업 중 지킨 제한: Chrome과 ADB 서버를 재시작하지 않는다. 다른 앱의 빌드, 프로세스, 잠금을 끝내지 않는다. 승인 범위를 넘는 새 약관은 먼저 알린다.
+- 구독 가격: 1주 1,900원 / 1개월 3,900원 / 1년 35,000원. 광고는 앱 오프닝과 배너만. 첫 출시는 강제 업데이트를 끈다. 실제로 측정한 성능만 홍보한다. 필수 검증에 실패한 빌드는 제출하지 않는다.
+
+### 10. 남은 검증
+- 노트9: `a7b488b` 빌드 실행, 자동 검색, 직접 Wi-Fi 연결, QR 카메라 스캔, 독립 확장 모니터, 터치패드, 키보드, 광고 동의 창.
+- iPhone XS: 위 항목 전체와 iOS PC 검색 방식. 여러 기기 동시 연결은 양쪽 모두 미검증.
+- 직접 Wi-Fi와 자동 검색은 이 PC에 Windows 프로그램 1.0.1이 필요하다. 설치 중 관리자 창이 뜨면 사용자가 눌러야 한다.
+- 앱 문구 번역은 원어민 검수를 받지 않았다.
+
+### 11. 다음 순서
+1. 사용자에게 암호화 신고 선택을 받는다.
+2. 브라우저 잠금이 비면 Play 이미지 → 스토어 설정 → 구독 3종 → 앱 콘텐츠 → AdMob 유럽 메시지.
+3. 노트9 차례가 오면 유효한 빌드를 확인하고, 통과하면 AAB를 올려 제출한다.
+4. 암호화 답이 오면 `RELEASE=1` 빌드 → TestFlight로 iPhone XS 확인 → 제출.
+5. `HANDOVER.md`를 갱신하고 `python S:\tools\backup_drive.py`로 Drive에 ZIP을 만든다. 같은 날짜의 ZIP은 덮어쓰므로 먼저 `previous-<날짜>-<시각>` 폴더로 옮긴다.
+
+## 2027-01-01 07시 갱신 (이전 기록)
 
 - **제출 대상 AAB: 07:08 빌드 (노트9 확인 전)**, 커밋 `cd76f7c`, SHA-256 `D1B9CD1D7F8082EE06E861B0A9F4C7345E12C3DBCE62F8D7C22525B267F16A93`. APK `B4E0D9AC2A9D6CBC81DAC490608A98B0F00C3A47269CD3EAD589B783E047FE32`. 업로드 키 서명, 1.0.0(1), targetSdk 36, 실제 광고 ID 확인. 03:40 빌드는 `mobile/build/app/outputs/previous-20270101-0340`에 보관했다.
 - 앱 문구 번역 완료: 20개 언어 154개 키. 원본은 `tools/generate_l10n.py`(ko, en, 기존 번역)와 `tools/l10n_more.py`(추가 번역, 같은 키는 이쪽이 우선)이며 `mobile/lib/strings.dart`는 생성물이다. 원어민 검수는 받지 않았다.
