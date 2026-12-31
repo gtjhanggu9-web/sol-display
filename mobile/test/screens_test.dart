@@ -491,6 +491,19 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  // App Store Connect asks for a picture of the plans, 1290x2796.
+  testWidgets('iPhone shows all three plans', (t) async {
+    final settings = TestSettings()..language = 'en';
+    await show(t, SubscriptionScreen(settings: settings, subs: SubscriptionService(allowRemotePromo: false)),
+        const Size(430, 932), Brightness.dark);
+    await t.scrollUntilVisible(find.textContaining('1,900'), 200, scrollable: find.byType(Scrollable).first);
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining('35,000'), findsOneWidget);
+    expect(find.textContaining('3,900'), findsOneWidget);
+    await shot(t, 'ios-plans');
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Arabic RTL and SubscriptionScreen render without overflow', (t) async {
     final settings = TestSettings()..language = 'ar';
     expect(settings.strings.isRtl, isTrue);
