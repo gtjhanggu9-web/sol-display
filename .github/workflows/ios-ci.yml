@@ -1,7 +1,7 @@
 name: iOS Build & Test
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'release/**' ]
   workflow_dispatch:
 
 jobs:
