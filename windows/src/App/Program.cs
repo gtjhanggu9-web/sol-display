@@ -450,7 +450,7 @@ namespace SolDisplay.App
                     var psi = new ProcessStartInfo(setup, args) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
                     using (var p = Process.Start(psi))
                     {
-                        if (p != null) p.WaitForExit(35000);
+                        if (p != null) p.WaitForExit(300000);
                     }
                     if (File.Exists(log)) { msg = File.ReadAllText(log).Trim(); File.Delete(log); }
                     if (!removing && msg.StartsWith("OK ", StringComparison.Ordinal))

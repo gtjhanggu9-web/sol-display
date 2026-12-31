@@ -25,6 +25,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build
         run: windows\build.ps1
+      - name: Trust the driver publisher
+        # Stands in for the user choosing Install in the Windows publisher question on this throwaway machine.
+        run: |
+          $cert = (Get-AuthenticodeSignature (Get-ChildItem windows\driver\x64\*.cat)[0].FullName).SignerCertificate
+          "::notice title=Publisher::$($cert.Subject)"
+          $store = New-Object Security.Cryptography.X509Certificates.X509Store 'TrustedPublisher', 'LocalMachine'
+          $store.Open('ReadWrite'); $store.Add($cert); $store.Close()
       - name: Install
         run: |
           [Environment]::OSVersion.Version.ToString(); (Get-CimInstance Win32_Processor).Name

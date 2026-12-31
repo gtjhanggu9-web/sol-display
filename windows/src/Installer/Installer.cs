@@ -236,7 +236,7 @@ namespace SolDisplay.Installer
 
                     if (wantDriver || wantNetwork)
                     {
-                        SetProgress(75, ko ? "가상 모니터 드라이버 설치 및 확장 모니터 확인 중..." : "Installing signed virtual display driver & verifying monitor...");
+                        SetProgress(75, ko ? "가상 모니터 드라이버 설치 중... Windows가 게시자 SignPath Foundation을 확인하는 창을 표시하면 [설치]를 눌러 주세요." : "Installing the virtual display driver... If Windows asks about the publisher SignPath Foundation, choose Install.");
                         string setup = Path.Combine(installDir, "DriverSetup.exe");
                         string drvDir = Path.Combine(installDir, "driver", "x64");
                         string log = Path.Combine(Path.GetTempPath(), "sol-install-drv-" + Guid.NewGuid().ToString("N") + ".log");
@@ -248,7 +248,7 @@ namespace SolDisplay.Installer
                             { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
                             using (var p = Process.Start(psi))
                             {
-                                if (p != null) p.WaitForExit(45000);
+                                if (p != null) p.WaitForExit(300000);
                             }
                             string res = File.Exists(log) ? File.ReadAllText(log).Trim() : "";
                             if (File.Exists(log)) File.Delete(log);
@@ -334,7 +334,7 @@ namespace SolDisplay.Installer
                 string drvDir = Path.Combine(dir, "driver", "x64");
                 var psi = new ProcessStartInfo(setup, "install \"" + drvDir + "\" \"" + Path.Combine(dir, "driver-setup.log") + "\" \"" + exePath + "\"")
                 { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
-                using (var p = Process.Start(psi)) { if (p != null) p.WaitForExit(45000); }
+                using (var p = Process.Start(psi)) { if (p != null) p.WaitForExit(300000); }
             }
         }
 

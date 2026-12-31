@@ -261,8 +261,9 @@ internal static class DriverSetup
             Check(SetupDiCallClassInstaller(0x19, set, ref info), "Register device");
             registered = true;
             // FORCE binds the explicitly supplied INF even when a newer version is staged.
-            // NONINTERACTIVE keeps installation subject to the machine's existing signature policy.
-            Check(UpdateDriverForPlugAndPlayDevicesW(IntPtr.Zero, HardwareId, inf, 1 | 4, out reboot),
+            // On a PC that has not trusted the publisher yet, Windows shows its own question naming
+            // SignPath Foundation; the user decides there, and nothing is added to the trust stores for them.
+            Check(UpdateDriverForPlugAndPlayDevicesW(IntPtr.Zero, HardwareId, inf, 1, out reboot),
                 "Driver install");
             if (reboot) throw new InvalidOperationException("Windows requested a restart");
             byte[] name = Encoding.Unicode.GetBytes(FriendlyName + "\0");
@@ -304,8 +305,9 @@ internal static class DriverSetup
             bool reboot = false;
             if (args.Length >= 2 && args[0] == "install")
             {
-                message = Install(args[1]);
-                if (args.Length > 3) message += "; " + AllowLocalNetwork(args[3]);
+                // The network rule does not depend on the driver, so a declined driver keeps it.
+                string network = args.Length > 3 ? "; " + AllowLocalNetwork(args[3]) : "";
+                message = Install(args[1]) + network;
             }
             else if (args.Length >= 2 && args[0] == "firewall")
                 message = "OK " + AllowLocalNetwork(args[1]);
