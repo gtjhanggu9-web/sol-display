@@ -1,5 +1,19 @@
 # Sol Display — Project Handover & Technical Reference
 
+## 2027-01-01 02시 갱신 (가장 최신, 아래 내용보다 우선)
+
+- **제출 대상 AAB: 01:58 빌드** (`mobile/build/app/outputs/bundle/release/app-release.aab`, SHA-256 `EB82285BD373066B38CF44F929558D728A1417FBEEB2961C9E63429DD92832A7`). 이전 AAB는 제출하지 않는다.
+- **Windows 설치 프로그램 1.0.1 게시** (`windows-v1.0.1`, SHA-256 `c0d6aa2658bf72491d537c33f828e1f856cee04033d63d737b7abc1225ff7939`, 사이트 반영). 1.0.0은 SignPath 게시자를 신뢰한 적 없는 PC에서 드라이버 설치가 0xE0000242로 실패한다. 개발 PC는 이미 신뢰 등록돼 있어 드러나지 않았다. 1.0.1은 Windows 표준 게시자 확인 창을 띄운다.
+- 설치 프로그램에 Sol Display 전용 방화벽 규칙(TCP 47820, UDP 47821, 로컬 서브넷 한정) 선택 항목을 추가했고 제거할 때 지운다. 방화벽 자체는 끄지 않는다.
+- `windows-installer-check.yml`: 깨끗한 Windows Server 2022(20348)·2025(26100)에서 설치, 드라이버, 방화벽, 독립 확장 모니터, 1080p 전송(소프트웨어 인코더 57.6 / 43.9fps), 제거까지 통과. 게시자 신뢰는 CI에서 미리 등록했으므로 확인 창을 사람이 누르는 단계는 미검증.
+- 앱 결함 수정: 만료된 구독이 끝나지 않던 문제, 복원할 구매가 없으면 버튼이 멈추던 문제, 해상도 목록에 1080p·720p가 안 나오던 문제. `flutter test` 37 통과·2 건너뜀.
+- 문구: "60fps+"를 "1080p, 최대 60fps 설정(실제 속도는 기기와 Wi-Fi에 따라 다름)"으로 바꾸고 20개 언어 스토어 설명을 번역했다. 제목은 30자 이내.
+- 노트9 + 실제 PC 프로그램(무선 ADB 역방향 경로): 1080p 30~42fps, 표시 지연 13~155ms. 승인 창·숫자 대조, 터치패드 이동·클릭·우클릭, 키보드 입력, Ctrl+A·F5·백스페이스, 해상도 변경, 승인 철회와 재페어링 통과. `MaxInFlight` 6은 약 44fps지만 지연이 늘어 3을 유지한다.
+- 프리미엄 실기기 측정은 `mobile/tool/premium_check.dart` 진입점으로 만든 별도 APK를 쓴다. 스토어 빌드에는 들어가지 않는다.
+- 남은 미검증: 직접 Wi-Fi 연결·자동 검색·QR 카메라 스캔(이 PC에 1.0.1 설치 시 관리자 승인 필요), 다중 기기, iPhone XS.
+- 앱 안의 구독·오류 문구는 15개 언어에서 약 절반이 아직 영어다.
+- 콘솔 작업은 Chrome DevTools MCP(포트 9222, 사용자가 허용)로 한다. 브라우저 잠금은 Solpick 세션이 사용 중.
+
 ## 2026-12-31 출시 검증 상태
 
 - 기준 커밋 `eff1431` 및 GPT Codex 미커밋 변경 전체를 보존하고, 최신 검증·수익화 준수 변경을 커밋 `ac06ebc`로 `https://github.com/gtjhanggu9-web/sol-display` (`main`, `gh-pages`, 태그 `v1.0.0`)에 푸시했다.
@@ -60,7 +74,7 @@
   - Wi-Fi connection, Auto PC Discovery, One-Time QR Code Pairing, Auto-Reconnect
   - Basic Direct Touch control, Windows PC program & installer (always free), TLS 1.2 security
 - **Premium Features:**
-  - **1080p+** high resolution & **60FPS+** streaming
+  - **1080p** and a frame-rate setting up to **60 FPS** (30-42 FPS measured on Galaxy Note9)
   - Advanced picture quality presets (Balanced, Sharp)
   - Trackpad mode, Mobile keyboard & PC shortcuts
   - Multi-device simultaneous connections
