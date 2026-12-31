@@ -34,6 +34,7 @@ jobs:
           & "$dir\DriverSetup.exe" status
           $rules = @(Get-NetFirewallRule -DisplayName 'Sol Display' -ErrorAction SilentlyContinue)
           $rules | ForEach-Object { "$($_.Direction) $($_.Action) $($_.Profile) $(($_ | Get-NetFirewallPortFilter).Protocol) $(($_ | Get-NetFirewallPortFilter).LocalPort) $(($_ | Get-NetFirewallAddressFilter).RemoteAddress) $(($_ | Get-NetFirewallApplicationFilter).Program)" }
+          "::notice title=Firewall::rules=$($rules.Count)"
           if ($rules.Count -ne 2) { throw "expected 2 firewall rules, found $($rules.Count)" }
           if ($rules | Where-Object { ($_ | Get-NetFirewallAddressFilter).RemoteAddress -ne 'LocalSubnet' }) { throw 'rule is not limited to the local subnet' }
           if (-not (Test-Path "$dir\SolDisplay.exe")) { throw 'program missing' }
@@ -50,7 +51,9 @@ jobs:
           build\DiscoveryTest.exe; if ($LASTEXITCODE) { throw 'discovery' }
       - name: Extended monitor and streaming
         run: |
-          build\ExtendStreamTest.exe 8 --virtual; if ($LASTEXITCODE) { throw "streaming exit $LASTEXITCODE" }
+          $out = build\ExtendStreamTest.exe 8 --virtual; $code = $LASTEXITCODE; $out
+          "::notice title=Streaming::$($out -join ' | ')"
+          if ($code) { throw "streaming exit $code" }
       - name: Uninstall
         if: always()
         run: |
