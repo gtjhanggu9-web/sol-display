@@ -1,6 +1,8 @@
 """Generates localized Google Play and App Store descriptions for all 20 languages."""
 import pathlib
 
+from store_descriptions_i18n import build
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "store" / "descriptions"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -90,7 +92,9 @@ for code in ALL_LANGS:
         title, short, full = DATA[code]
     else:
         title, short = EXTRA_SHORT[code]
-        full = f"{short}\n\n{DATA['en'][2]}"
+        full = build(code)
+    # Store limits: Google 30/80/4000, App Store 30/-/4000 characters.
+    assert len(title) <= 50 and len(short) <= 80 and len(full) <= 4000, code
     (OUT / f"{code}.txt").write_text(
         f"TITLE:\n{title}\n\nSHORT DESCRIPTION:\n{short}\n\nFULL DESCRIPTION:\n{full}\n",
         encoding="utf-8",

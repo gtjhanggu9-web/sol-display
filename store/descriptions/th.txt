@@ -5,28 +5,25 @@ SHORT DESCRIPTION:
 เปลี่ยนมือถือหรือแท็บเล็ตเป็นจอขยายอิสระสำหรับ Windows
 
 FULL DESCRIPTION:
-เปลี่ยนมือถือหรือแท็บเล็ตเป็นจอขยายอิสระสำหรับ Windows
+วางมือถือหรือแท็บเล็ตไว้ข้างพีซี Windows แล้วใช้เป็นจอขยายอิสระของจริง
+เชื่อมต่อโดยตรงผ่าน Wi-Fi ของคุณ เข้ารหัสด้วย TLS 1.2 โดยไม่ต้องใช้เซิร์ฟเวอร์แบบเสียเงิน
 
-Place your smartphone or tablet next to your Windows PC and use it as a real independent extended monitor.
-Sol Display connects directly over your local Wi-Fi with pinned TLS 1.2 encryption — no paid relay servers required.
+[ฟีเจอร์ฟรี]
+• จอ Windows อิสระของจริง ไม่ใช่แค่การสะท้อนหน้าจอ
+• ส่งภาพไร้สายสูงสุด 720p · 30 FPS
+• ค้นหาพีซีใน Wi-Fi เดียวกันอัตโนมัติ และเชื่อมต่อด้วยคิวอาร์โค้ดแบบใช้ครั้งเดียว
+• เชื่อมต่อใหม่อัตโนมัติเมื่อหลุด
+• ควบคุมด้วยการสัมผัส (แตะ แตะค้างเพื่อคลิกขวา ลาก เลื่อนด้วยสองนิ้ว)
+• โปรแกรมฟรีสำหรับ Windows 10/11
 
-[Free Features]
-• True Windows independent extended monitor (not just mirroring)
-• Up to 720p · 30FPS wireless streaming
-• Auto PC discovery on the same Wi-Fi & instant one-time QR pairing
-• Automatic reconnection after network drops
-• Direct touch control (tap, hold right-click, drag, two-finger scroll)
-• Free Windows 10/11 PC host program & installer
-• End-to-end TLS 1.2 encryption with explicit PC approval
+[พรีเมียม (1 สัปดาห์ / 1 เดือน / 1 ปี)]
+• ความละเอียด 1080p และตั้งค่าได้สูงสุด 60 FPS
+• ตั้งค่าคุณภาพ (สมดุล คมชัด)
+• โหมดแทร็กแพด
+• พิมพ์จากมือถือและใช้ปุ่มลัดของพีซี
+• เชื่อมต่อหลายอุปกรณ์พร้อมกัน
+• ไม่มีโฆษณาในแอป
 
-[Premium Plans (1 Week / 1 Month / 1 Year — Save ~25% Yearly)]
-• 1080p resolution and up to 60 FPS streaming settings
-• Advanced quality presets (Balanced & Sharp)
-• Virtual trackpad mode
-• Mobile keyboard typing & PC shortcut keys
-• Multi-device simultaneous connections
-• Removes all mobile ads (App Open & Banner)
-
-* 60 FPS is the highest setting; actual speed and latency depend on your PC, mobile device, and Wi-Fi. Test example: about 30-42 FPS at 1080p on a Galaxy Note9.
-* All subscription durations unlock the exact same Premium features.
-* Download the free Windows host program from the official Sol Display website.
+* 60 FPS คือค่าสูงสุดที่ตั้งได้ ความเร็วและความหน่วงจริงขึ้นอยู่กับพีซี อุปกรณ์ และ Wi-Fi ตัวอย่างการทดสอบ: ประมาณ 30–42 FPS ที่ 1080p บน Galaxy Note9
+* ทุกระยะเวลาสมาชิกได้ฟีเจอร์พรีเมียมเหมือนกัน
+* ดาวน์โหลดโปรแกรม Windows ได้ฟรีจากเว็บไซต์ทางการ

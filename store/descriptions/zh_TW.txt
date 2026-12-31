@@ -5,28 +5,25 @@ SHORT DESCRIPTION:
 將手機或平板化作 Windows 電腦的獨立延伸顯示器。
 
 FULL DESCRIPTION:
-將手機或平板化作 Windows 電腦的獨立延伸顯示器。
+將手機或平板放在 Windows 電腦旁，當作真正獨立的延伸顯示器使用。
+不需付費伺服器，在您的 Wi-Fi 內以 TLS 1.2 加密直接連線。
 
-Place your smartphone or tablet next to your Windows PC and use it as a real independent extended monitor.
-Sol Display connects directly over your local Wi-Fi with pinned TLS 1.2 encryption — no paid relay servers required.
+[免費功能]
+• 真正的 Windows 獨立延伸顯示器，而非畫面鏡像
+• 最高 720p · 30FPS 無線傳輸
+• 自動尋找同一 Wi-Fi 中的電腦，並支援一次性 QR 碼連線
+• 斷線後自動重新連線
+• 觸控操作（點按、長按右鍵、拖曳、雙指捲動）
+• 免費的 Windows 10/11 電腦程式
 
-[Free Features]
-• True Windows independent extended monitor (not just mirroring)
-• Up to 720p · 30FPS wireless streaming
-• Auto PC discovery on the same Wi-Fi & instant one-time QR pairing
-• Automatic reconnection after network drops
-• Direct touch control (tap, hold right-click, drag, two-finger scroll)
-• Free Windows 10/11 PC host program & installer
-• End-to-end TLS 1.2 encryption with explicit PC approval
+[進階版（1 週 / 1 個月 / 1 年）]
+• 1080p 解析度及最高 60FPS 設定
+• 畫質設定（均衡、清晰）
+• 觸控板模式
+• 手機鍵盤輸入與電腦快速鍵
+• 多部裝置同時連線
+• 移除所有行動版廣告
 
-[Premium Plans (1 Week / 1 Month / 1 Year — Save ~25% Yearly)]
-• 1080p resolution and up to 60 FPS streaming settings
-• Advanced quality presets (Balanced & Sharp)
-• Virtual trackpad mode
-• Mobile keyboard typing & PC shortcut keys
-• Multi-device simultaneous connections
-• Removes all mobile ads (App Open & Banner)
-
-* 60 FPS is the highest setting; actual speed and latency depend on your PC, mobile device, and Wi-Fi. Test example: about 30-42 FPS at 1080p on a Galaxy Note9.
-* All subscription durations unlock the exact same Premium features.
-* Download the free Windows host program from the official Sol Display website.
+* 60FPS 為可設定的最大值，實際速度與延遲取決於電腦、行動裝置和 Wi-Fi 環境。測試範例：Galaxy Note9 在 1080p 下約 30–42FPS。
+* 所有訂閱期間提供的進階功能完全相同。
+* Windows 程式可從官方網站免費下載。

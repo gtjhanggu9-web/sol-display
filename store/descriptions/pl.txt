@@ -5,28 +5,25 @@ SHORT DESCRIPTION:
 Użyj telefonu lub tabletu jako rozszerzonego monitora Windows.
 
 FULL DESCRIPTION:
-Użyj telefonu lub tabletu jako rozszerzonego monitora Windows.
+Postaw telefon lub tablet obok komputera z Windows i używaj go jako prawdziwego, niezależnego monitora rozszerzonego.
+Połączenie działa bezpośrednio w Twojej sieci Wi-Fi, z szyfrowaniem TLS 1.2 i bez płatnych serwerów.
 
-Place your smartphone or tablet next to your Windows PC and use it as a real independent extended monitor.
-Sol Display connects directly over your local Wi-Fi with pinned TLS 1.2 encryption — no paid relay servers required.
+[Funkcje bezpłatne]
+• Prawdziwy niezależny monitor Windows, a nie kopia ekranu
+• Bezprzewodowy obraz do 720p · 30 FPS
+• Automatyczne wyszukiwanie komputera w tej samej sieci Wi-Fi i łączenie jednorazowym kodem QR
+• Automatyczne ponowne łączenie po przerwaniu
+• Obsługa dotykowa (dotknięcie, przytrzymanie jako prawy przycisk, przeciąganie, przewijanie dwoma palcami)
+• Bezpłatny program na Windows 10/11
 
-[Free Features]
-• True Windows independent extended monitor (not just mirroring)
-• Up to 720p · 30FPS wireless streaming
-• Auto PC discovery on the same Wi-Fi & instant one-time QR pairing
-• Automatic reconnection after network drops
-• Direct touch control (tap, hold right-click, drag, two-finger scroll)
-• Free Windows 10/11 PC host program & installer
-• End-to-end TLS 1.2 encryption with explicit PC approval
+[Premium (1 tydzień / 1 miesiąc / 1 rok)]
+• Rozdzielczość 1080p i ustawienie do 60 FPS
+• Ustawienia jakości (zrównoważona, ostra)
+• Tryb gładzika
+• Klawiatura telefonu i skróty klawiszowe komputera
+• Kilka urządzeń jednocześnie
+• Brak reklam w aplikacji
 
-[Premium Plans (1 Week / 1 Month / 1 Year — Save ~25% Yearly)]
-• 1080p resolution and up to 60 FPS streaming settings
-• Advanced quality presets (Balanced & Sharp)
-• Virtual trackpad mode
-• Mobile keyboard typing & PC shortcut keys
-• Multi-device simultaneous connections
-• Removes all mobile ads (App Open & Banner)
-
-* 60 FPS is the highest setting; actual speed and latency depend on your PC, mobile device, and Wi-Fi. Test example: about 30-42 FPS at 1080p on a Galaxy Note9.
-* All subscription durations unlock the exact same Premium features.
-* Download the free Windows host program from the official Sol Display website.
+* 60 FPS to najwyższe ustawienie; rzeczywista szybkość i opóźnienie zależą od komputera, urządzenia i Wi-Fi. Przykład testu: około 30–42 FPS przy 1080p na Galaxy Note9.
+* Każdy okres subskrypcji daje te same funkcje Premium.
+* Program na Windows jest bezpłatny na oficjalnej stronie.

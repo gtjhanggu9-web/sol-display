@@ -5,28 +5,25 @@ SHORT DESCRIPTION:
 Jadikan ponsel atau tablet sebagai monitor ekstensi Windows.
 
 FULL DESCRIPTION:
-Jadikan ponsel atau tablet sebagai monitor ekstensi Windows.
+Letakkan ponsel atau tablet di samping PC Windows dan gunakan sebagai monitor ekstensi mandiri yang sesungguhnya.
+Terhubung langsung melalui Wi-Fi Anda dengan enkripsi TLS 1.2, tanpa server berbayar.
 
-Place your smartphone or tablet next to your Windows PC and use it as a real independent extended monitor.
-Sol Display connects directly over your local Wi-Fi with pinned TLS 1.2 encryption — no paid relay servers required.
+[Fitur gratis]
+• Monitor Windows mandiri yang sesungguhnya, bukan sekadar pencerminan
+• Streaming nirkabel hingga 720p · 30 FPS
+• Pencarian PC otomatis di Wi-Fi yang sama dan koneksi dengan kode QR sekali pakai
+• Tersambung kembali otomatis saat terputus
+• Kontrol sentuh (ketuk, tahan untuk klik kanan, seret, gulir dua jari)
+• Program gratis untuk Windows 10/11
 
-[Free Features]
-• True Windows independent extended monitor (not just mirroring)
-• Up to 720p · 30FPS wireless streaming
-• Auto PC discovery on the same Wi-Fi & instant one-time QR pairing
-• Automatic reconnection after network drops
-• Direct touch control (tap, hold right-click, drag, two-finger scroll)
-• Free Windows 10/11 PC host program & installer
-• End-to-end TLS 1.2 encryption with explicit PC approval
+[Premium (1 minggu / 1 bulan / 1 tahun)]
+• Resolusi 1080p dan pengaturan hingga 60 FPS
+• Pengaturan kualitas (seimbang, tajam)
+• Mode trackpad
+• Keyboard ponsel dan pintasan PC
+• Beberapa perangkat sekaligus
+• Tanpa iklan di aplikasi
 
-[Premium Plans (1 Week / 1 Month / 1 Year — Save ~25% Yearly)]
-• 1080p resolution and up to 60 FPS streaming settings
-• Advanced quality presets (Balanced & Sharp)
-• Virtual trackpad mode
-• Mobile keyboard typing & PC shortcut keys
-• Multi-device simultaneous connections
-• Removes all mobile ads (App Open & Banner)
-
-* 60 FPS is the highest setting; actual speed and latency depend on your PC, mobile device, and Wi-Fi. Test example: about 30-42 FPS at 1080p on a Galaxy Note9.
-* All subscription durations unlock the exact same Premium features.
-* Download the free Windows host program from the official Sol Display website.
+* 60 FPS adalah pengaturan tertinggi; kecepatan dan latensi sebenarnya bergantung pada PC, perangkat, dan Wi-Fi. Contoh pengujian: sekitar 30–42 FPS pada 1080p di Galaxy Note9.
+* Semua durasi langganan memberikan fitur Premium yang sama.
+* Program Windows tersedia gratis di situs web resmi.

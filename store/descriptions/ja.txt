@@ -5,28 +5,25 @@ SHORT DESCRIPTION:
 スマホ・タブレットをWindows PCの独立した拡張モニターに。
 
 FULL DESCRIPTION:
-スマホ・タブレットをWindows PCの独立した拡張モニターに。
+スマートフォンやタブレットをWindows PCの横に置いて、本物の独立した拡張モニターとして使えます。
+有料サーバーを使わず、自宅のWi-Fi内でTLS 1.2暗号化により直接接続します。
 
-Place your smartphone or tablet next to your Windows PC and use it as a real independent extended monitor.
-Sol Display connects directly over your local Wi-Fi with pinned TLS 1.2 encryption — no paid relay servers required.
+[無料機能]
+• 画面の複製ではない、Windowsの独立した拡張モニター
+• 最大720p・30FPSのワイヤレス表示
+• 同じWi-Fi内のPCを自動検索、1回限りのQRコードで接続
+• 接続が切れたときの自動再接続
+• タッチ操作（タップ、長押しで右クリック、ドラッグ、2本指スクロール）
+• 無料のWindows 10/11用プログラム
 
-[Free Features]
-• True Windows independent extended monitor (not just mirroring)
-• Up to 720p · 30FPS wireless streaming
-• Auto PC discovery on the same Wi-Fi & instant one-time QR pairing
-• Automatic reconnection after network drops
-• Direct touch control (tap, hold right-click, drag, two-finger scroll)
-• Free Windows 10/11 PC host program & installer
-• End-to-end TLS 1.2 encryption with explicit PC approval
+[プレミアム（1週間・1か月・1年）]
+• 1080p解像度と最大60FPSの設定
+• 画質設定（バランス・高精細）
+• トラックパッドモード
+• キーボード入力とPCショートカットキー
+• 複数端末の同時接続
+• モバイル広告をすべて非表示
 
-[Premium Plans (1 Week / 1 Month / 1 Year — Save ~25% Yearly)]
-• 1080p resolution and up to 60 FPS streaming settings
-• Advanced quality presets (Balanced & Sharp)
-• Virtual trackpad mode
-• Mobile keyboard typing & PC shortcut keys
-• Multi-device simultaneous connections
-• Removes all mobile ads (App Open & Banner)
-
-* 60 FPS is the highest setting; actual speed and latency depend on your PC, mobile device, and Wi-Fi. Test example: about 30-42 FPS at 1080p on a Galaxy Note9.
-* All subscription durations unlock the exact same Premium features.
-* Download the free Windows host program from the official Sol Display website.
+* 60FPSは設定できる最大値です。実際の速度と遅延はPC、端末、Wi-Fi環境によって異なります。テスト例：Galaxy Note9、1080pで約30〜42FPS。
+* どの期間のプランでも利用できる機能は同じです。
+* Windows用プログラムは公式サイトから無料で入手できます。
