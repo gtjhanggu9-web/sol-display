@@ -1,6 +1,15 @@
 # Sol Display — Project Handover & Technical Reference
 
-## 2027-01-01 04시 갱신 (가장 최신, 아래 내용보다 우선)
+## 2027-01-01 07시 갱신 (가장 최신, 아래 내용보다 우선)
+
+- **제출 대상 AAB: 07:08 빌드 (노트9 확인 전)**, 커밋 `cd76f7c`, SHA-256 `D1B9CD1D7F8082EE06E861B0A9F4C7345E12C3DBCE62F8D7C22525B267F16A93`. APK `B4E0D9AC2A9D6CBC81DAC490608A98B0F00C3A47269CD3EAD589B783E047FE32`. 업로드 키 서명, 1.0.0(1), targetSdk 36, 실제 광고 ID 확인. 03:40 빌드는 `mobile/build/app/outputs/previous-20270101-0340`에 보관했다.
+- 앱 문구 번역 완료: 20개 언어 154개 키. 원본은 `tools/generate_l10n.py`(ko, en, 기존 번역)와 `tools/l10n_more.py`(추가 번역, 같은 키는 이쪽이 우선)이며 `mobile/lib/strings.dart`는 생성물이다. 원어민 검수는 받지 않았다.
+- 프리미엄 화면 문구가 18개 언어에서 "광고 제거 구독"으로 남아 있던 것을 실제 프리미엄 내용으로 고쳤다.
+- 320dp·412dp 폭에서 전 언어의 넘침을 확인하는 테스트를 추가했다. 단어 잘림은 ko, ja, zh, th를 빼고 확인한다. `dart analyze` 0건, `flutter test` 40 통과·2 건너뜀.
+- Android 광고 ID: 앱 `ca-app-pub-7525790958318354~5691914871`(환경변수 `ADMOB_ANDROID_APP_ID`), 오프닝 `/2142863743`, 배너 `/8475447152`(`--dart-define=ADMOB_ANDROID_APP_OPEN`, `ADMOB_ANDROID_BANNER`). `tools/build_signed_android.ps1`에 넘겨 빌드한다.
+- 남은 일: iOS 서명 빌드(Buildkite `RELEASE=1`), App Store 심사 연락처, Play 앱 생성과 등록, AdMob 유럽 동의 메시지, 노트9·iPhone XS 확인, 양쪽 제출. 암호화 수출 관련 질문은 사용자 확인 없이 답하지 않는다.
+
+## 2027-01-01 04시 갱신
 
 - **제출 대상 AAB: 03:40 빌드**, SHA-256 `F1AC100DB8A0104228D4C882DC2CBD77537681C879F26C0BA20B486E00B194E2` (서명, 실제 광고 ID 확인). 01:58 빌드와의 차이는 iOS PC 검색 방식뿐이다. 노트9에는 01:58 빌드로 검증했다.
 - **App Store Connect** 앱 `6854802761`, 버전 1.0.0, 승인 후 자동 출시. 20개 언어 정보(`store/ios-metadata.json`), 이미지 200장, 구독 3종(그룹 `22790852`, 175개국 가격, `store/subscriptions.json`), 연령 등급, 무료 가격, 개인정보 항목, 심사 안내문 등록 완료. 남은 것: 빌드 업로드, 심사 연락처, 제출.
