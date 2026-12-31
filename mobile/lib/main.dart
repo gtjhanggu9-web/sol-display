@@ -73,6 +73,7 @@ class _SolDisplayAppState extends State<SolDisplayApp> with WidgetsBindingObserv
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       widget.ads?.showAppOpenIfAvailable();
+      unawaited(widget.subs?.refreshSubscription());
     }
   }
 

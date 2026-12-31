@@ -450,6 +450,30 @@ void main() {
     expect(iosSubs.isPromoActive, isFalse);
   });
 
+  test('Every display size stays selectable, once, at its highest rate', () {
+    final sizes = displaySizes([
+      for (final (w, h) in [(2560, 1440), (2436, 1125), (2340, 1080), (1080, 2340), (1080, 1920), (1920, 1080), (1280, 720)])
+        for (final fps in [60, 30]) (w: w, h: h, fps: fps),
+    ]);
+    expect(sizes, hasLength(7));
+    expect(sizes, contains((w: 1920, h: 1080, fps: 60)));
+    expect(sizes, contains((w: 1280, h: 720, fps: 60)));
+  });
+
+  test('An expired subscription ends, an unreachable store keeps it', () async {
+    Set<String>? active = {SubscriptionService.weeklyProductId};
+    final subs = SubscriptionService(activeProducts: () async => active);
+    await subs.refreshSubscription();
+    expect(subs.isPremium, isTrue);
+    active = null;
+    await subs.refreshSubscription();
+    expect(subs.isPremium, isTrue);
+    active = {'some_other_product'};
+    await subs.refreshSubscription();
+    expect(subs.isPremium, isFalse);
+    expect(subs.activeProductId, isNull);
+  });
+
   testWidgets('iOS hides custom promo input while Android shows it', (t) async {
     final settings = TestSettings()..language = 'ko';
     final iosSubs = SubscriptionService(allowRemotePromo: false);

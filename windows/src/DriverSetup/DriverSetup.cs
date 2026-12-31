@@ -12,7 +12,8 @@ using System.Threading;
 /// Installs, verifies, or removes the SignPath-signed Virtual Display Driver (MttVDD v24.12.24, MIT)
 /// through the standard Windows PnP SetupAPI. Windows verifies the signature; nothing is bypassed.
 ///
-/// Usage: DriverSetup install <folder> [log] | remove - [log] | purge - [log] | status - [log]
+/// Usage: DriverSetup install <folder> [log] [app.exe] | firewall <app.exe> [log] | remove - [log] | purge - [log] | status - [log]
+/// With an app path, devices on the same local network may reach that app's two ports; nothing else is opened.
 /// </summary>
 internal static class DriverSetup
 {
@@ -116,9 +117,39 @@ internal static class DriverSetup
         return null;
     }
 
+    private const string RuleName = "Sol Display";
+
+    /// <summary>Lets this program alone accept its own two ports, only from the local subnet. The firewall stays on.</summary>
+    private static string AllowLocalNetwork(string app)
+    {
+        app = Path.GetFullPath(app);
+        if (!File.Exists(app) || app.IndexOf('"') >= 0) throw new FileNotFoundException("Program missing", app);
+        RemoveFirewallRules();
+        foreach (string port in new[] { "TCP localport=47820", "UDP localport=47821" })
+        {
+            int code;
+            RunTool("netsh.exe", "advfirewall firewall add rule name=\"" + RuleName + "\" dir=in action=allow program=\"" + app +
+                "\" protocol=" + port + " remoteip=localsubnet profile=any", out code);
+            if (code != 0) { RemoveFirewallRules(); return "firewall rule not added"; }
+        }
+        return "local network allowed";
+    }
+
+    private static void RemoveFirewallRules()
+    {
+        int code;
+        RunTool("netsh.exe", "advfirewall firewall delete rule name=\"" + RuleName + "\"", out code);
+    }
+
     private static string RunPnpUtil(string arguments)
     {
-        var psi = new ProcessStartInfo("pnputil.exe", arguments)
+        int code;
+        return RunTool("pnputil.exe", arguments, out code);
+    }
+
+    private static string RunTool(string tool, string arguments, out int code)
+    {
+        var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, tool), arguments)
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
@@ -128,7 +159,7 @@ internal static class DriverSetup
         using (var p = Process.Start(psi))
         {
             string stdout = p.StandardOutput.ReadToEnd();
-            p.WaitForExit(15000);
+            code = p.WaitForExit(15000) ? p.ExitCode : -1;
             return stdout;
         }
     }
@@ -272,9 +303,17 @@ internal static class DriverSetup
         {
             bool reboot = false;
             if (args.Length >= 2 && args[0] == "install")
+            {
                 message = Install(args[1]);
+                if (args.Length > 3) message += "; " + AllowLocalNetwork(args[3]);
+            }
+            else if (args.Length >= 2 && args[0] == "firewall")
+                message = "OK " + AllowLocalNetwork(args[1]);
             else if (args.Length >= 1 && args[0] == "remove")
+            {
+                if (args.Length > 3 && args[3] == "firewall") RemoveFirewallRules();
                 message = "removed " + Find(true, ref reboot).Count + (reboot ? " (restart required)" : "");
+            }
             else if (args.Length >= 1 && args[0] == "purge")
                 message = "removed " + Find(true, ref reboot).Count + ", packages " + CleanDriverStore(true) + (reboot ? " (restart required)" : "");
             else if (args.Length >= 1 && args[0] == "status")
@@ -282,7 +321,7 @@ internal static class DriverSetup
                 message = Status();
                 code = ExitCodeForStatus(message);
             }
-            else { message = "usage: install <folder> [log] | remove - [log] | purge - [log] | status - [log]"; code = 2; }
+            else { message = "usage: install <folder> [log] [app.exe] | firewall <app.exe> [log] | remove - [log] | purge - [log] | status - [log]"; code = 2; }
         }
         catch (Exception e) { message = "ERROR " + e.Message; code = 1; }
         Console.WriteLine(message);

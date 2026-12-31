@@ -74,7 +74,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
           final rows = <(String, String, String)>[
             (s['cmp.extend'], s['cmp.free.ok'], s['cmp.pro.ok']),
-            (s['cmp.res'], '720p · 30fps', '1080p+ · 60fps+'),
+            (s['cmp.res'], '720p · 30fps', '1080p · 60fps'),
             (s['cmp.quality'], s['quality.smooth'], s['cmp.pro.quality']),
             (s['cmp.touch'], s['live.touch'], s['cmp.pro.input']),
             (s['cmp.multi'], s['cmp.free.one'], s['cmp.pro.multi']),

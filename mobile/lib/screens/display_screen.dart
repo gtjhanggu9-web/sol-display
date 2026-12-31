@@ -12,6 +12,16 @@ import '../services/subscription_service.dart';
 import '../strings.dart';
 import 'subscription_screen.dart';
 
+/// One entry per size, at its highest rate, so no size the PC offers is missing from the list.
+List<({int w, int h, int fps})> displaySizes(List<({int w, int h, int fps})> modes) {
+  final best = <(int, int), ({int w, int h, int fps})>{};
+  for (final m in modes) {
+    final known = best[(m.w, m.h)];
+    if (known == null || m.fps > known.fps) best[(m.w, m.h)] = m;
+  }
+  return best.values.toList();
+}
+
 /// Shows the PC display full screen and sends touches and keys back when the PC allows it.
 class DisplayScreen extends StatefulWidget {
   const DisplayScreen({
@@ -252,13 +262,13 @@ class DisplayScreenState extends State<DisplayScreen> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final m in _modes.take(10))
+                  for (final m in displaySizes(_modes))
                     Builder(builder: (_) {
                       final maxDim = m.w >= m.h ? m.w : m.h;
                       final minDim = m.w >= m.h ? m.h : m.w;
                       final isProMode = maxDim > 1280 || minDim > 720;
                       return ChoiceChip(
-                        label: Text('${m.w}×${m.h} ${m.fps}Hz${isProMode && !_isPremium ? ' · PRO' : ''}'),
+                        label: Text('${m.w}×${m.h}${isProMode && !_isPremium ? ' · PRO' : ''}'),
                         selected: m.w == _size.width.round() && m.h == _size.height.round(),
                         onSelected: (_) {
                           if (!_isPremium && isProMode) {

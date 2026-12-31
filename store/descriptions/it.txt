@@ -20,13 +20,13 @@ Sol Display connects directly over your local Wi-Fi with pinned TLS 1.2 encrypti
 • End-to-end TLS 1.2 encryption with explicit PC approval
 
 [Premium Plans (1 Week / 1 Month / 1 Year — Save ~25% Yearly)]
-• High-resolution (1080p+) and high-frame-rate (up to 60FPS+) settings
+• 1080p resolution and up to 60 FPS streaming settings
 • Advanced quality presets (Balanced & Sharp)
 • Virtual trackpad mode
 • Mobile keyboard typing & PC shortcut keys
 • Multi-device simultaneous connections
 • Removes all mobile ads (App Open & Banner)
 
-* Actual resolution, FPS, and latency depend on your PC hardware, mobile device, and Wi-Fi network conditions.
+* 60 FPS is the highest setting; actual speed and latency depend on your PC, mobile device, and Wi-Fi. Test example: about 30-42 FPS at 1080p on a Galaxy Note9.
 * All subscription durations unlock the exact same Premium features.
 * Download the free Windows host program from the official Sol Display website.

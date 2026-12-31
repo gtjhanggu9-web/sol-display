@@ -16,18 +16,18 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Sol Display Setup")]
 [assembly: AssemblyProduct("Sol Display")]
 [assembly: AssemblyCompany("Sol Studio")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 
 namespace SolDisplay.Installer
 {
     internal sealed class SetupWindow : Window
     {
-        private const string VersionStr = "1.0.0";
+        private const string VersionStr = "1.0.1";
         private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\SolDisplay";
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private readonly string installDir;
         private readonly bool ko;
-        private readonly CheckBox chkDriver, chkDesktop, chkLaunch;
+        private readonly CheckBox chkDriver, chkNetwork, chkDesktop, chkLaunch;
         private readonly ProgressBar progress;
         private readonly TextBlock statusText;
         private readonly Button primaryBtn, cancelBtn;
@@ -39,7 +39,7 @@ namespace SolDisplay.Installer
             installDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Sol Display");
 
             Title = ko ? "Sol Display 설치" : "Sol Display Setup";
-            Width = 640; Height = 460; ResizeMode = ResizeMode.NoResize;
+            Width = 640; Height = 500; ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Background = Brush("#07262F");
             FontFamily = new FontFamily("Segoe UI, Malgun Gothic");
@@ -122,6 +122,17 @@ namespace SolDisplay.Installer
                     : "Install SignPath-signed Virtual Display Driver (MttVDD v24.12.24, requires UAC)",
                 IsChecked = true, Margin = new Thickness(0, 0, 0, 12), Foreground = Brush("#0B2229"), FontSize = 13
             };
+            chkNetwork = new CheckBox
+            {
+                Content = new TextBlock
+                {
+                    Text = ko
+                        ? "같은 네트워크의 휴대폰·태블릿 연결 허용 (Windows 방화벽에 Sol Display 전용 규칙 추가)"
+                        : "Allow phones and tablets on the same network (adds a Windows Firewall rule for Sol Display only)",
+                    TextWrapping = TextWrapping.Wrap
+                },
+                IsChecked = true, Margin = new Thickness(0, 0, 0, 12), Foreground = Brush("#0B2229"), FontSize = 13
+            };
             chkDesktop = new CheckBox
             {
                 Content = ko ? "바탕 화면 바로 가기 만들기" : "Create Desktop shortcut",
@@ -133,6 +144,7 @@ namespace SolDisplay.Installer
                 IsChecked = true, Margin = new Thickness(0, 0, 0, 18), Foreground = Brush("#0B2229"), FontSize = 13
             };
             body.Children.Add(chkDriver);
+            body.Children.Add(chkNetwork);
             body.Children.Add(chkDesktop);
             body.Children.Add(chkLaunch);
 
@@ -161,8 +173,9 @@ namespace SolDisplay.Installer
         private void StartInstall()
         {
             primaryBtn.IsEnabled = false;
-            chkDriver.IsEnabled = chkDesktop.IsEnabled = chkLaunch.IsEnabled = false;
+            chkDriver.IsEnabled = chkNetwork.IsEnabled = chkDesktop.IsEnabled = chkLaunch.IsEnabled = false;
             bool wantDriver = chkDriver.IsChecked == true;
+            bool wantNetwork = chkNetwork.IsChecked == true;
             bool wantDesktop = chkDesktop.IsChecked == true;
             bool wantLaunch = chkLaunch.IsChecked == true;
 
@@ -221,7 +234,7 @@ namespace SolDisplay.Installer
                         k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
                     }
 
-                    if (wantDriver)
+                    if (wantDriver || wantNetwork)
                     {
                         SetProgress(75, ko ? "가상 모니터 드라이버 설치 및 확장 모니터 확인 중..." : "Installing signed virtual display driver & verifying monitor...");
                         string setup = Path.Combine(installDir, "DriverSetup.exe");
@@ -229,7 +242,9 @@ namespace SolDisplay.Installer
                         string log = Path.Combine(Path.GetTempPath(), "sol-install-drv-" + Guid.NewGuid().ToString("N") + ".log");
                         try
                         {
-                            var psi = new ProcessStartInfo(setup, "install \"" + drvDir + "\" \"" + log + "\"")
+                            var psi = new ProcessStartInfo(setup, wantDriver
+                                ? "install \"" + drvDir + "\" \"" + log + "\"" + (wantNetwork ? " \"" + exePath + "\"" : "")
+                                : "firewall \"" + exePath + "\" \"" + log + "\"")
                             { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
                             using (var p = Process.Start(psi))
                             {
@@ -238,7 +253,7 @@ namespace SolDisplay.Installer
                             string res = File.Exists(log) ? File.ReadAllText(log).Trim() : "";
                             if (File.Exists(log)) File.Delete(log);
                             if (res.StartsWith("OK"))
-                                driverNote = ko ? "\n가상 확장 모니터 검증 완료: " + res : "\nExtended monitor verified: " + res;
+                                driverNote = ko ? "\n설정 확인: " + res : "\nVerified: " + res;
                             else
                                 driverNote = ko
                                     ? "\n가상 드라이버 미확인 (" + (res.Length > 0 ? res : "UAC 취소 또는 재확인 필요") + "). 앱 내에서도 다시 설치할 수 있습니다."
@@ -317,7 +332,7 @@ namespace SolDisplay.Installer
             {
                 string setup = Path.Combine(dir, "DriverSetup.exe");
                 string drvDir = Path.Combine(dir, "driver", "x64");
-                var psi = new ProcessStartInfo(setup, "install \"" + drvDir + "\"")
+                var psi = new ProcessStartInfo(setup, "install \"" + drvDir + "\" \"" + Path.Combine(dir, "driver-setup.log") + "\" \"" + exePath + "\"")
                 { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
                 using (var p = Process.Start(psi)) { if (p != null) p.WaitForExit(45000); }
             }
@@ -341,7 +356,7 @@ namespace SolDisplay.Installer
             {
                 try
                 {
-                    var psi = new ProcessStartInfo(setup, "remove") { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
+                    var psi = new ProcessStartInfo(setup, "remove - \"" + Path.Combine(dir, "driver-setup.log") + "\" firewall") { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };
                     using (var p = Process.Start(psi)) { if (p != null) p.WaitForExit(20000); }
                 }
                 catch { }

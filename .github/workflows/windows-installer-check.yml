@@ -1,0 +1,63 @@
+name: Windows Installer Check
+# Installs the freshly built program on clean Windows machines with administrator rights, checks the
+# virtual monitor, the firewall rules and streaming, then uninstalls and checks nothing is left.
+on:
+  push:
+    branches: [ main, 'release/**' ]
+    paths: [ 'windows/**', 'brand/**', '.github/workflows/windows-installer-check.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-2022, windows-2025 ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: windows\build.ps1
+      - name: Install
+        run: |
+          [Environment]::OSVersion.Version.ToString(); (Get-CimInstance Win32_Processor).Name
+          Start-Process build\SolDisplaySetup.exe -ArgumentList '--silent' -Wait
+          $dir = "$env:LOCALAPPDATA\Programs\Sol Display"
+          Get-Content "$dir\driver-setup.log" -ErrorAction Continue
+          & "$dir\DriverSetup.exe" status
+          $rules = @(Get-NetFirewallRule -DisplayName 'Sol Display' -ErrorAction SilentlyContinue)
+          $rules | ForEach-Object { "$($_.Direction) $($_.Action) $($_.Profile) $(($_ | Get-NetFirewallPortFilter).Protocol) $(($_ | Get-NetFirewallPortFilter).LocalPort) $(($_ | Get-NetFirewallAddressFilter).RemoteAddress) $(($_ | Get-NetFirewallApplicationFilter).Program)" }
+          if ($rules.Count -ne 2) { throw "expected 2 firewall rules, found $($rules.Count)" }
+          if ($rules | Where-Object { ($_ | Get-NetFirewallAddressFilter).RemoteAddress -ne 'LocalSubnet' }) { throw 'rule is not limited to the local subnet' }
+          if (-not (Test-Path "$dir\SolDisplay.exe")) { throw 'program missing' }
+      - name: Program starts and listens
+        run: |
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\Sol Display\SolDisplay.exe" -PassThru
+          Start-Sleep 8
+          if ($p.HasExited) { throw "program exited $($p.ExitCode)" }
+          Get-NetTCPConnection -State Listen -LocalPort 47820 | Select-Object LocalAddress, LocalPort
+          Stop-Process -Id $p.Id -Force
+      - name: Security and discovery tests
+        run: |
+          build\SecurityTests.exe; if ($LASTEXITCODE) { throw 'security' }
+          build\DiscoveryTest.exe; if ($LASTEXITCODE) { throw 'discovery' }
+      - name: Extended monitor and streaming
+        run: |
+          build\ExtendStreamTest.exe 8 --virtual; if ($LASTEXITCODE) { throw "streaming exit $LASTEXITCODE" }
+      - name: Uninstall
+        if: always()
+        run: |
+          Start-Process "$env:LOCALAPPDATA\Programs\Sol Display\SolDisplaySetup.exe" -ArgumentList '--uninstall','--silent' -Wait
+          Start-Sleep 5
+          build\DriverSetup.exe status
+          if (@(Get-NetFirewallRule -DisplayName 'Sol Display' -ErrorAction SilentlyContinue).Count) { throw 'firewall rule left behind' }
+          if (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SolDisplay') { throw 'uninstall entry left behind' }
+          if (Test-Path "$env:LOCALAPPDATA\Programs\Sol Display\SolDisplay.exe") { throw 'program left behind' }
+          exit 0

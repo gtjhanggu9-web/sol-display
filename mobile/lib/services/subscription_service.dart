@@ -6,7 +6,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
+import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 
 import 'firebase_service.dart';
 
@@ -37,12 +39,15 @@ class SubscriptionService extends ChangeNotifier {
     FlutterSecureStorage? storage,
     this.firebase,
     bool? allowRemotePromo,
+    Future<Set<String>?> Function()? activeProducts,
   })  : _storage = storage ?? const FlutterSecureStorage(),
+        _activeProducts = activeProducts ?? _storeEntitlements,
         allowRemotePromo = allowRemotePromo ?? !Platform.isIOS;
 
   final FlutterSecureStorage _storage;
   final FirebaseService? firebase;
   final bool allowRemotePromo;
+  final Future<Set<String>?> Function() _activeProducts;
   StreamSubscription<List<PurchaseDetails>>? _sub;
 
   bool _available = false;
@@ -68,7 +73,7 @@ class SubscriptionService extends ChangeNotifier {
 
   // Feature gates (SolDisplay policy):
   // Free: real extended monitor (always free!), max 720p, max 30fps, Wi-Fi, discovery, QR, reconnect, basic touch.
-  // Premium: 1080p+, 60fps+, advanced quality, trackpad, keyboard & shortcuts, multi-device, no ads.
+  // Premium: 1080p and higher, up to 60fps, advanced quality, trackpad, keyboard & shortcuts, multi-device, no ads.
   int get maxHeight => isPremium ? 2160 : 720;
   int get maxWidth => isPremium ? 3840 : 1280;
   int get maxFps => isPremium ? 60 : 30;
@@ -99,12 +104,60 @@ class SubscriptionService extends ChangeNotifier {
         _error = 'store_error';
         notifyListeners();
       });
+      await refreshSubscription();
       final response = await iap.queryProductDetails(productIds);
       _products = response.productDetails;
       notifyListeners();
     } catch (_) {
       _available = false;
     }
+  }
+
+  /// Product IDs the store reports as active right now, or null when it could not be asked.
+  /// Both calls are silent: neither shows a sign-in prompt.
+  static Future<Set<String>?> _storeEntitlements() async {
+    try {
+      if (Platform.isAndroid) {
+        final past = await InAppPurchase.instance
+            .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>()
+            .queryPastPurchases();
+        if (past.error != null) return null;
+        return {
+          for (final p in past.pastPurchases)
+            if (p.status == PurchaseStatus.purchased || p.status == PurchaseStatus.restored) p.productID,
+        };
+      }
+      if (Platform.isIOS) {
+        return {for (final t in await SK2Transaction.currentEntitlements()) t.productId};
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Matches the cached subscription to the store, so an expired, cancelled or refunded plan ends.
+  /// Without an answer from the store (offline) the cached state stays.
+  Future<void> refreshSubscription() async {
+    final active = await _activeProducts();
+    if (active == null) return;
+    final current = active.intersection(productIds);
+    if (current.isEmpty) {
+      if (!_subscribed) return;
+      _subscribed = false;
+      _activeProductId = null;
+      await _safeDelete('sub_active');
+      await _safeDelete('sub_sig');
+    } else {
+      if (_subscribed && current.contains(_activeProductId)) return;
+      await _activate(current.first);
+    }
+    notifyListeners();
+  }
+
+  Future<void> _activate(String id) async {
+    _subscribed = true;
+    _activeProductId = id;
+    await _safeWrite('sub_active', id);
+    await _safeWrite('sub_sig', _signTag('sub:$id'));
   }
 
   Future<void> _ensureInstallSecret() async {
@@ -290,11 +343,13 @@ class SubscriptionService extends ChangeNotifier {
     notifyListeners();
     try {
       await InAppPurchase.instance.restorePurchases();
+      await refreshSubscription();
     } catch (_) {
-      _busy = false;
       _error = 'restore_failed';
-      notifyListeners();
     }
+    // The store sends nothing when there is nothing to restore, so never wait for an update here.
+    _busy = false;
+    notifyListeners();
   }
 
   Future<void> _onUpdates(List<PurchaseDetails> list) async {
@@ -305,12 +360,9 @@ class SubscriptionService extends ChangeNotifier {
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
           if (productIds.contains(p.productID)) {
-            _subscribed = true;
-            _activeProductId = p.productID;
             _busy = false;
             _error = null;
-            await _safeWrite('sub_active', p.productID);
-            await _safeWrite('sub_sig', _signTag('sub:${p.productID}'));
+            await _activate(p.productID);
           }
         case PurchaseStatus.canceled:
           _busy = false;

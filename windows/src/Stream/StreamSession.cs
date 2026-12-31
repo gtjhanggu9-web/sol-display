@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading;
 using SolDisplay.Engine;
 using SolDisplay.Net;
@@ -12,6 +13,8 @@ namespace SolDisplay.Streaming
     public sealed class StreamSession
     {
         private const int MaxInFlight = 3;
+        [DllImport("winmm.dll")] private static extern uint timeBeginPeriod(uint ms);
+        [DllImport("winmm.dll")] private static extern uint timeEndPeriod(uint ms);
         private readonly Channel channel;
         private readonly string deviceName;
         private readonly Func<bool> mayControl;
@@ -188,6 +191,8 @@ namespace SolDisplay.Streaming
 
         private void VideoLoop()
         {
+            // The default 15.6 ms timer cannot pace 60 frames per second.
+            timeBeginPeriod(1);
             try
             {
                 while (!tierReceived) if (stop.WaitOne(20)) return;
@@ -205,6 +210,7 @@ namespace SolDisplay.Streaming
             catch (IOException e) { failure = e; channel.Dispose(); }
             catch (ObjectDisposedException e) { failure = e; }
             catch (Exception e) { failure = e; channel.Dispose(); }
+            finally { timeEndPeriod(1); }
         }
 
         private static void DownscaleNv12(byte[] src, int sw, int sh, byte[] dst, int dw, int dh)
