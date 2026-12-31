@@ -40,6 +40,9 @@ internal static class UiRender
     {
         string outDir = args.Length > 0 ? args[0] : ".";
         string lang = args.Length > 1 ? args[1] : "ko";
+        // "ios" shows Apple device names, for App Store pictures.
+        bool ios = args.Length > 2 && args[2] == "ios";
+        string device = ios ? "iPhone 15" : "Galaxy Note9", platform = ios ? "ios" : "android";
         Directory.CreateDirectory(outDir);
         string dir = Path.Combine(Path.GetTempPath(), "sol-ui-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
@@ -48,8 +51,8 @@ internal static class UiRender
         try
         {
             var store = new DeviceStore(dir, null);
-            store.Trust("1", "Galaxy Note9", "android", true);
-            store.Trust("2", "iPhone XS", "ios", false);
+            store.Trust("1", device, platform, true);
+            store.Trust("2", ios ? "iPad" : "Galaxy Tab", platform, false);
             var w = new MainWindow(dir, IPAddress.Loopback, 0);
             // RFC 5737 TEST-NET-1 documentation IP only; never expose a real LAN IP.
             ((System.Windows.Controls.TextBlock)((FrameworkElement)w.Content).FindName("Address")).Text = "192.0.2.10";
@@ -62,7 +65,7 @@ internal static class UiRender
             Theme.Apply(w.Resources, true);
             Save(w, 1040, 740, Path.Combine(outDir, "main-qr.png"));
             w.Close();
-            var a = new ApprovalWindow(new ApprovalRequest { DeviceName = "Galaxy Note9", Platform = "android", Address = "192.0.2.20", Code = "482913" }, lang);
+            var a = new ApprovalWindow(new ApprovalRequest { DeviceName = device, Platform = platform, Address = "192.0.2.20", Code = "482913" }, lang);
             Theme.Apply(a.Resources, false);
             Save(a, 460, double.PositiveInfinity, Path.Combine(outDir, "approval.png"));
             Console.WriteLine("rendered");

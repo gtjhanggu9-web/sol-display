@@ -15,4 +15,11 @@ footer{position:absolute;bottom:0;left:0;right:0;height:62px;background:#07262fe
 <div class="w" style="left:70px;top:70px;width:1150px;height:690px"><div class="b">이번 주 일정<i>–□×</i></div><div class="c"><h1>1월 둘째 주</h1>
 <div class="d"><div>월<span class="e">팀 회의</span><span class="e y">자료 정리</span></div><div>화<span class="e o">디자인 검토</span></div><div>수<span class="e">고객 미팅</span><span class="e">점심 약속</span></div><div>목<span class="e y">원고 마감</span></div><div>금<span class="e o">발표</span><span class="e">회고</span></div></div></div></div>
 <div class="w" style="left:1270px;top:150px;width:580px;height:640px"><div class="b">할 일<i>–□×</i></div><div class="c"><ul style="padding:0"><li class="x"><b></b>발표 자료 초안<li class="x"><b></b>참고 문서 모으기<li><b></b>표지 사진 고르기<li><b></b>예산표 확인<li><b></b>회의록 보내기</ul></div></div>
-<footer><u></u><u></u><u></u><u></u><u></u></footer></html>
+<footer><u></u><u></u><u></u><u></u><u></u></footer>
+<script>
+if (location.search === '?lang=en') {
+  const en = {"이번 주 일정": "This week", "1월 둘째 주": "Second week of January", "월": "Mon", "화": "Tue", "수": "Wed", "목": "Thu", "금": "Fri", "팀 회의": "Team meeting", "자료 정리": "Sort notes", "디자인 검토": "Design review", "고객 미팅": "Client call", "점심 약속": "Lunch", "원고 마감": "Draft due", "발표": "Talk", "회고": "Review", "할 일": "To do", "발표 자료 초안": "Draft slides", "참고 문서 모으기": "Collect references", "표지 사진 고르기": "Pick cover photo", "예산표 확인": "Check budget", "회의록 보내기": "Send minutes"};
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) { const v = en[walk.currentNode.data.trim()]; if (v) walk.currentNode.data = v; }
+}
+</script></html>

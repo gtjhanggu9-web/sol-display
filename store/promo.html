@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><title>Sol Display Store Pictures</title>
-<!-- promo.html?n=1..6&lang=ko..tr renders 1080x1920 store screenshots (n=1..5) and 1024x500 feature graphic (n=6). -->
+<!-- Add &w=1290&h=2796&ui=ui-ios for App Store sizes and Apple device names. promo.html?n=1..6&lang=ko..tr renders 1080x1920 store screenshots (n=1..5) and 1024x500 feature graphic (n=6). -->
 <style>
 *{box-sizing:border-box;margin:0}
 body{width:1080px;height:1920px;overflow:hidden;font-family:"Segoe UI","Malgun Gothic","Yu Gothic UI","Microsoft YaHei","Microsoft JhengHei","Tahoma",sans-serif;word-break:keep-all}
@@ -109,5 +109,23 @@ document.getElementById('img3').src = `../build/shots/${shotLang}-light-phone-co
 document.getElementById('img4a').src = `../build/shots/${shotLang}-dark-land-live.png`;
 document.getElementById('img4b').src = `../build/shots/${shotLang}-dark-land-keyboard.png`;
 
-document.getElementById('s' + n).style.display = 'block';
+// The PC program's own windows, in the picture's language.
+const ui = `../build/${p.get('ui') === 'ui-ios' ? 'ui-ios' : 'ui'}/${lang}`;
+document.querySelector('#s3 .win img').src = `${ui}/approval.png`;
+document.querySelectorAll('#s5 .win img').forEach((el, i) => { el.src = `${ui}/main-${i ? 'dark' : 'light'}.png`; });
+
+const section = document.getElementById('s' + n);
+section.style.display = 'block';
+const w = +p.get('w'), h = +p.get('h');
+if (w && h) {
+  // Other sizes: the background fills the page and the 1080x1920 layout is centred on it.
+  const k = Math.min(w / 1080, h / 1920);
+  const box = document.createElement('div');
+  box.style.cssText = `position:absolute;width:1080px;height:1920px;left:${(w / k - 1080) / 2}px;top:${(h / k - 1920) / 2}px`;
+  box.append(...section.childNodes);
+  section.append(box);
+  document.body.style.width = w + 'px';
+  document.body.style.height = h + 'px';
+  section.style.cssText += `;width:${w / k + 1}px;height:${h / k + 1}px;zoom:${k}`;
+}
 </script></html>

@@ -1,0 +1,326 @@
+{
+ "group": "Sol Display Premium",
+ "plans": [
+  {
+   "id": "sol_display_premium_7d",
+   "period": "ONE_WEEK",
+   "krw": 1900,
+   "names": {
+    "ko": {
+     "apple": "ko",
+     "name": "프리미엄 1주",
+     "description": "1080p, 최대 60fps 설정, 여러 기기, 광고 제거"
+    },
+    "en": {
+     "apple": "en-US",
+     "name": "Premium 1 Week",
+     "description": "1080p, up to 60 fps, multi-device, no ads"
+    },
+    "ja": {
+     "apple": "ja",
+     "name": "プレミアム 1週間",
+     "description": "1080p、最大60fps設定、複数端末、広告なし"
+    },
+    "zh_CN": {
+     "apple": "zh-Hans",
+     "name": "高级版 1 周",
+     "description": "1080p、最高 60fps 设置、多设备、无广告"
+    },
+    "zh_TW": {
+     "apple": "zh-Hant",
+     "name": "進階版 1 週",
+     "description": "1080p、最高 60fps 設定、多裝置、無廣告"
+    },
+    "de": {
+     "apple": "de-DE",
+     "name": "Premium 1 Woche",
+     "description": "1080p, bis 60 fps, mehr Geräte, werbefrei"
+    },
+    "fr": {
+     "apple": "fr-FR",
+     "name": "Premium 1 semaine",
+     "description": "1080p, 60 fps max, multi-appareils, sans pub"
+    },
+    "es": {
+     "apple": "es-ES",
+     "name": "Premium 1 semana",
+     "description": "1080p, hasta 60 fps, multidispositivo"
+    },
+    "it": {
+     "apple": "it",
+     "name": "Premium 1 settimana",
+     "description": "1080p, fino a 60 fps, più dispositivi"
+    },
+    "pt": {
+     "apple": "pt-BR",
+     "name": "Premium 1 semana",
+     "description": "1080p, até 60 fps, vários aparelhos"
+    },
+    "nl": {
+     "apple": "nl-NL",
+     "name": "Premium 1 week",
+     "description": "1080p, tot 60 fps, meer apparaten, geen ads"
+    },
+    "pl": {
+     "apple": "pl",
+     "name": "Premium 1 tydzień",
+     "description": "1080p, do 60 fps, wiele urządzeń, bez reklam"
+    },
+    "ru": {
+     "apple": "ru",
+     "name": "Премиум на 1 неделю",
+     "description": "1080p, до 60 fps, без рекламы"
+    },
+    "vi": {
+     "apple": "vi",
+     "name": "Premium 1 tuần",
+     "description": "1080p, tối đa 60 fps, không quảng cáo"
+    },
+    "th": {
+     "apple": "th",
+     "name": "พรีเมียม 1 สัปดาห์",
+     "description": "1080p สูงสุด 60 fps ไม่มีโฆษณา"
+    },
+    "id": {
+     "apple": "id",
+     "name": "Premium 1 Minggu",
+     "description": "1080p, hingga 60 fps, tanpa iklan"
+    },
+    "ms": {
+     "apple": "ms",
+     "name": "Premium 1 Minggu",
+     "description": "1080p, sehingga 60 fps, tanpa iklan"
+    },
+    "hi": {
+     "apple": "hi",
+     "name": "प्रीमियम 1 सप्ताह",
+     "description": "1080p, अधिकतम 60 fps, विज्ञापन नहीं"
+    },
+    "ar": {
+     "apple": "ar-SA",
+     "name": "بريميوم أسبوع واحد",
+     "description": "دقة 1080p، حتى 60 إطارًا، دون إعلانات"
+    },
+    "tr": {
+     "apple": "tr",
+     "name": "Premium 1 Hafta",
+     "description": "1080p, 60 fps'ye kadar, reklamsız"
+    }
+   }
+  },
+  {
+   "id": "sol_display_premium_1m",
+   "period": "ONE_MONTH",
+   "krw": 3900,
+   "names": {
+    "ko": {
+     "apple": "ko",
+     "name": "프리미엄 1개월",
+     "description": "1080p, 최대 60fps 설정, 여러 기기, 광고 제거"
+    },
+    "en": {
+     "apple": "en-US",
+     "name": "Premium 1 Month",
+     "description": "1080p, up to 60 fps, multi-device, no ads"
+    },
+    "ja": {
+     "apple": "ja",
+     "name": "プレミアム 1か月",
+     "description": "1080p、最大60fps設定、複数端末、広告なし"
+    },
+    "zh_CN": {
+     "apple": "zh-Hans",
+     "name": "高级版 1 个月",
+     "description": "1080p、最高 60fps 设置、多设备、无广告"
+    },
+    "zh_TW": {
+     "apple": "zh-Hant",
+     "name": "進階版 1 個月",
+     "description": "1080p、最高 60fps 設定、多裝置、無廣告"
+    },
+    "de": {
+     "apple": "de-DE",
+     "name": "Premium 1 Monat",
+     "description": "1080p, bis 60 fps, mehr Geräte, werbefrei"
+    },
+    "fr": {
+     "apple": "fr-FR",
+     "name": "Premium 1 mois",
+     "description": "1080p, 60 fps max, multi-appareils, sans pub"
+    },
+    "es": {
+     "apple": "es-ES",
+     "name": "Premium 1 mes",
+     "description": "1080p, hasta 60 fps, multidispositivo"
+    },
+    "it": {
+     "apple": "it",
+     "name": "Premium 1 mese",
+     "description": "1080p, fino a 60 fps, più dispositivi"
+    },
+    "pt": {
+     "apple": "pt-BR",
+     "name": "Premium 1 mês",
+     "description": "1080p, até 60 fps, vários aparelhos"
+    },
+    "nl": {
+     "apple": "nl-NL",
+     "name": "Premium 1 maand",
+     "description": "1080p, tot 60 fps, meer apparaten, geen ads"
+    },
+    "pl": {
+     "apple": "pl",
+     "name": "Premium 1 miesiąc",
+     "description": "1080p, do 60 fps, wiele urządzeń, bez reklam"
+    },
+    "ru": {
+     "apple": "ru",
+     "name": "Премиум на 1 месяц",
+     "description": "1080p, до 60 fps, без рекламы"
+    },
+    "vi": {
+     "apple": "vi",
+     "name": "Premium 1 tháng",
+     "description": "1080p, tối đa 60 fps, không quảng cáo"
+    },
+    "th": {
+     "apple": "th",
+     "name": "พรีเมียม 1 เดือน",
+     "description": "1080p สูงสุด 60 fps ไม่มีโฆษณา"
+    },
+    "id": {
+     "apple": "id",
+     "name": "Premium 1 Bulan",
+     "description": "1080p, hingga 60 fps, tanpa iklan"
+    },
+    "ms": {
+     "apple": "ms",
+     "name": "Premium 1 Bulan",
+     "description": "1080p, sehingga 60 fps, tanpa iklan"
+    },
+    "hi": {
+     "apple": "hi",
+     "name": "प्रीमियम 1 महीना",
+     "description": "1080p, अधिकतम 60 fps, विज्ञापन नहीं"
+    },
+    "ar": {
+     "apple": "ar-SA",
+     "name": "بريميوم شهر واحد",
+     "description": "دقة 1080p، حتى 60 إطارًا، دون إعلانات"
+    },
+    "tr": {
+     "apple": "tr",
+     "name": "Premium 1 Ay",
+     "description": "1080p, 60 fps'ye kadar, reklamsız"
+    }
+   }
+  },
+  {
+   "id": "sol_display_premium_1y",
+   "period": "ONE_YEAR",
+   "krw": 35000,
+   "names": {
+    "ko": {
+     "apple": "ko",
+     "name": "프리미엄 1년",
+     "description": "1080p, 최대 60fps 설정, 여러 기기, 광고 제거"
+    },
+    "en": {
+     "apple": "en-US",
+     "name": "Premium 1 Year",
+     "description": "1080p, up to 60 fps, multi-device, no ads"
+    },
+    "ja": {
+     "apple": "ja",
+     "name": "プレミアム 1年",
+     "description": "1080p、最大60fps設定、複数端末、広告なし"
+    },
+    "zh_CN": {
+     "apple": "zh-Hans",
+     "name": "高级版 1 年",
+     "description": "1080p、最高 60fps 设置、多设备、无广告"
+    },
+    "zh_TW": {
+     "apple": "zh-Hant",
+     "name": "進階版 1 年",
+     "description": "1080p、最高 60fps 設定、多裝置、無廣告"
+    },
+    "de": {
+     "apple": "de-DE",
+     "name": "Premium 1 Jahr",
+     "description": "1080p, bis 60 fps, mehr Geräte, werbefrei"
+    },
+    "fr": {
+     "apple": "fr-FR",
+     "name": "Premium 1 an",
+     "description": "1080p, 60 fps max, multi-appareils, sans pub"
+    },
+    "es": {
+     "apple": "es-ES",
+     "name": "Premium 1 año",
+     "description": "1080p, hasta 60 fps, multidispositivo"
+    },
+    "it": {
+     "apple": "it",
+     "name": "Premium 1 anno",
+     "description": "1080p, fino a 60 fps, più dispositivi"
+    },
+    "pt": {
+     "apple": "pt-BR",
+     "name": "Premium 1 ano",
+     "description": "1080p, até 60 fps, vários aparelhos"
+    },
+    "nl": {
+     "apple": "nl-NL",
+     "name": "Premium 1 jaar",
+     "description": "1080p, tot 60 fps, meer apparaten, geen ads"
+    },
+    "pl": {
+     "apple": "pl",
+     "name": "Premium 1 rok",
+     "description": "1080p, do 60 fps, wiele urządzeń, bez reklam"
+    },
+    "ru": {
+     "apple": "ru",
+     "name": "Премиум на 1 год",
+     "description": "1080p, до 60 fps, без рекламы"
+    },
+    "vi": {
+     "apple": "vi",
+     "name": "Premium 1 năm",
+     "description": "1080p, tối đa 60 fps, không quảng cáo"
+    },
+    "th": {
+     "apple": "th",
+     "name": "พรีเมียม 1 ปี",
+     "description": "1080p สูงสุด 60 fps ไม่มีโฆษณา"
+    },
+    "id": {
+     "apple": "id",
+     "name": "Premium 1 Tahun",
+     "description": "1080p, hingga 60 fps, tanpa iklan"
+    },
+    "ms": {
+     "apple": "ms",
+     "name": "Premium 1 Tahun",
+     "description": "1080p, sehingga 60 fps, tanpa iklan"
+    },
+    "hi": {
+     "apple": "hi",
+     "name": "प्रीमियम 1 वर्ष",
+     "description": "1080p, अधिकतम 60 fps, विज्ञापन नहीं"
+    },
+    "ar": {
+     "apple": "ar-SA",
+     "name": "بريميوم سنة واحدة",
+     "description": "دقة 1080p، حتى 60 إطارًا، دون إعلانات"
+    },
+    "tr": {
+     "apple": "tr",
+     "name": "Premium 1 Yıl",
+     "description": "1080p, 60 fps'ye kadar, reklamsız"
+    }
+   }
+  }
+ ]
+}

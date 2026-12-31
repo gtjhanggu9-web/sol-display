@@ -85,12 +85,14 @@ void main() {
   final out = Platform.environment['SOL_SHOTS'];
   final root = GlobalKey();
 
-  ui.Image? desktop;
+  final desktops = <String, ui.Image>{};
   setUpAll(() async {
     final sample = Platform.environment['SOL_DESKTOP'];
     if (sample != null) {
-      final codec = await ui.instantiateImageCodec(File(sample).readAsBytesSync());
-      desktop = (await codec.getNextFrame()).image;
+      for (final lang in ['ko', 'en']) {
+        final codec = await ui.instantiateImageCodec(File('$sample/desktop-$lang.png').readAsBytesSync());
+        desktops[lang] = (await codec.getNextFrame()).image;
+      }
     }
     Future<void> font(String family, List<String> files) async {
       final l = FontLoader(family);
@@ -142,6 +144,8 @@ void main() {
   final pcs = [pc('거실 PC', 10), pc('작업실 노트북', 24)];
 
   for (final lang in ['ko', 'en']) {
+    final home = lang == 'ko' ? '거실 PC' : 'Living room PC';
+    final pcs = [pc(home, 10), pc(lang == 'ko' ? '작업실 노트북' : 'Studio laptop', 24)];
     for (final b in Brightness.values) {
       for (final MapEntry(key: sizeName, value: size) in sizes.entries) {
         testWidgets('$lang ${b.name} $sizeName', (t) async {
@@ -162,13 +166,13 @@ void main() {
               AddPcScreen(
                   settings: settings,
                   store: MemoryStore(),
-                  search: () => Stream.fromIterable([const FoundPc('거실 PC', '192.0.2.10', 47820)])));
+                  search: () => Stream.fromIterable([FoundPc(home, '192.0.2.10', 47820)])));
           await page(
               'code',
               LinkScreen(
                   settings: settings,
                   store: MemoryStore(),
-                  name: '거실 PC',
+                  name: home,
                   link: (onCode) {
                     scheduleMicrotask(() => onCode('482913'));
                     return Completer<(PcConnection, SavedPc)>().future;
@@ -178,7 +182,7 @@ void main() {
               LinkScreen(
                   settings: settings,
                   store: MemoryStore(),
-                  name: '거실 PC',
+                  name: home,
                   link: (_) async => throw const ConnectionFailure('unreachable')));
 
           final c = FakeConnection();
@@ -189,11 +193,11 @@ void main() {
                   pc: pcs.first,
                   store: MemoryStore(),
                   settings: settings,
-                  // SOL_DESKTOP is a picture of sample PC content used for store images.
-                  picture: desktop == null ? const ColoredBox(color: Color(0xFF6FA7A2)) : RawImage(image: desktop)),
+                  // SOL_DESKTOP is a folder with pictures of sample PC content (store/desktop.html) used for store images.
+                  picture: desktops[lang] == null ? const ColoredBox(color: Color(0xFF6FA7A2)) : RawImage(image: desktops[lang])),
               size,
               b);
-          c.onLatency?.call(18);
+          c.onLatency?.call(48); // Within the range measured on a real phone (13-155 ms).
           await t.pump(const Duration(milliseconds: 200));
           await shot(t, n('live'));
           await t.tap(find.byKey(const Key('keyboard')));

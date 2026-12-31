@@ -1,4 +1,8 @@
-"""Renders all 20 languages x 6 store promo images (120 PNGs) in parallel using headless Microsoft Edge."""
+"""Renders the store promo images with headless Microsoft Edge.
+
+render_store.py [--ios] [lang ...]: 20 languages x 6 Google Play images, or with --ios 20 x 10 App Store images.
+Needs build/ui (UiRender.exe <dir> <lang>) or, for --ios, build/ui-ios (UiRender.exe <dir> <lang> ios).
+"""
 import concurrent.futures
 import pathlib
 import shutil
@@ -26,13 +30,24 @@ def find_browser():
             return c
     return shutil.which("msedge") or shutil.which("chrome")
 
-def render_lang(browser, base_url, lang):
-    out_dir = STORE / lang
-    out_dir.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=f"sol-edge-{lang}-") as profile:
+IOS = ROOT / "build" / "store-ios"
+
+
+def jobs(lang, ios):
+    if ios:
+        for folder, w, h in (("iphone-6.7", 1290, 2796), ("ipad-13", 2048, 2732)):
+            for n in range(1, 6):
+                yield IOS / folder / lang / f"{n}.png", w, h, f"?n={n}&lang={lang}&w={w}&h={h}&ui=ui-ios"
+    else:
         for n in range(1, 7):
             w, h = (1024, 500) if n == 6 else (1080, 1920)
-            out_path = out_dir / f"{n}.png"
+            yield STORE / lang / f"{n}.png", w, h, f"?n={n}&lang={lang}"
+
+
+def render_lang(browser, base_url, lang, ios):
+    with tempfile.TemporaryDirectory(prefix=f"sol-edge-{lang}-") as profile:
+        for out_path, w, h, query in jobs(lang, ios):
+            out_path.parent.mkdir(parents=True, exist_ok=True)
             cmd = [
                 browser,
                 "--headless=new",
@@ -45,7 +60,7 @@ def render_lang(browser, base_url, lang):
                 f"--user-data-dir={profile}",
                 f"--window-size={w},{h}",
                 f"--screenshot={out_path}",
-                f"{base_url}?n={n}&lang={lang}",
+                f"{base_url}{query}",
             ]
             for attempt in range(2):
                 try:
@@ -60,15 +75,17 @@ def main():
     browser = find_browser()
     if not browser:
         raise SystemExit("No headless Edge/Chrome browser found")
-    langs = sys.argv[1:] if len(sys.argv) > 1 else LANGUAGES
+    ios = "--ios" in sys.argv
+    langs = [a for a in sys.argv[1:] if a != "--ios"] or LANGUAGES
+    each = 10 if ios else 6
     base_url = PROMO.as_uri()
     done = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        futs = [pool.submit(render_lang, browser, base_url, lang) for lang in langs]
+        futs = [pool.submit(render_lang, browser, base_url, lang, ios) for lang in langs]
         for fut in concurrent.futures.as_completed(futs):
             lang = fut.result()
-            done += 6
-            print(f"rendered {lang} ({done}/{len(langs)*6})", flush=True)
+            done += each
+            print(f"rendered {lang} ({done}/{len(langs) * each})", flush=True)
     print(f"DONE {done} store images")
 
 if __name__ == "__main__":
