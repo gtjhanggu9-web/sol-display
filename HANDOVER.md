@@ -27,13 +27,17 @@
 
 ### 2026-12-31 21시 Claude 인수 후 갱신 (브랜치 `release/v1.0.0-finalize`, 위 내용보다 우선)
 - `S:`는 재부팅으로 사라진 `subst` 매핑이라 같은 폴더로 복원했다.
+- **22시 갱신: 14:21 AAB/APK는 노트9에서 시작 즉시 종료되므로 절대 제출하지 않는다.** R8이 `WorkDatabase_Impl` 생성자를 제거한 것이 원인이고, `mobile/android/app/proguard-rules.pro`로 고쳤다(커밋 `663d557`). 22:16~22:17에 다시 만든 AAB/APK는 서명·실제 광고 ID를 확인했고, 노트9 실행 확인은 아직이다.
+- 가상 모니터 재부팅 수정은 22:00 실제 재부팅 후 꺼진 상태로 확인됐다.
+- iOS: `GoogleService-Info.plist`가 앱에 담기지 않던 결함을 빌드 단계로 고쳤다(커밋 `513590e`). macOS 빌드 확인은 아직이다.
+- 노트9는 무선 ADB `192.168.54.152:5555`. 잠금 우선순위 Solpick → OwlNook → SolDisplay.
 - Android 운영 서명 AAB/APK(14:21~14:23 생성) 확인: `CN=Sol Display` 업로드 키 서명, 1.0.0(1), targetSdk 36, 실제 AdMob 앱 ID·단위 ID 적용, 테스트 광고 ID 없음.
 - 결함 수정: 가상 모니터 분리가 Windows에 저장되지 않아 재부팅 후 보이지 않는 모니터가 다시 켜졌다. `DisplayTopology.Detach`가 배치를 저장하고, `DisplayModes.TryApply`는 임시 변경만 사용한다. 실제 재부팅 시험은 하지 않았고 Windows 저장 배치 조회로 확인했다.
 - 새 빌드 검증: SecurityTests 28/28, DiscoveryTest 6/6, ExtendStreamTest 1080p 54.8fps·720p 27.3fps(PC 루프백), NVIDIA·소프트웨어 인코더, 설치·실행·제거, security_scan 통과.
 - 새 설치 프로그램 SHA-256: `d7ebff1c4dae3a247dd948c62b56e766dd767557f507575e349b1938ac883291`. 이전 `8720...`은 공개된 적이 없으므로 사용하지 않는다.
 - GitHub 릴리스는 인수 시점에 0건이라 사이트 다운로드가 404였다. `publish-installer.yml`이 `windows-v1.0.0`으로 한 번만 게시한다.
 - iOS GitHub Actions 실패는 코드가 아니라 macOS 러너를 배정받지 못한 것이다(job not acquired).
-- 막힌 항목: Chrome 확장 프로그램 미연결(콘솔·Buildkite 확인 불가), 노트9 ADB `read failed`(케이블 재연결 필요), iPhone 서명 IPA 없음.
+- 막힌 항목: Chrome 확장 프로그램 미연결(콘솔·Buildkite 확인 불가), iPhone 서명 IPA 없음.
 
 ## 1. Project Identity (Preserved)
 - **App Name:** Sol Display
