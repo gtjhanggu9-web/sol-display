@@ -74,6 +74,13 @@ flutter build ios --release --no-codesign --no-pub --build-name=1.0.0 --build-nu
 xcodebuild -quiet -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$temp/Runner.xcarchive" \
   DEVELOPMENT_TEAM="$team" CODE_SIGNING_ALLOWED=NO archive
+# Google's static frameworks become stubs that an unsigned archive leaves without a signature of ours, and
+# App Store Connect then rejects them (90035). Ad-hoc signing everything makes the export re-sign all of it.
+for item in "$temp/Runner.xcarchive/Products/Applications/Runner.app"/Frameworks/*.{framework,dylib} \
+  "$temp/Runner.xcarchive/Products/Applications/Runner.app"; do
+  if [[ -e "$item" ]]; then codesign --force --sign - "$item"; fi
+done
+
 mkdir -p build/ios/ipa
 xcodebuild -exportArchive -archivePath "$temp/Runner.xcarchive" -exportPath build/ios/ipa \
   -exportOptionsPlist "$temp/ExportOptions.plist" -allowProvisioningUpdates \
@@ -84,6 +91,13 @@ ipa=(build/ios/ipa/*.ipa)
 unzip -q "${ipa[0]}" -d "$temp/out"
 app="$temp/out/Payload/Runner.app"
 codesign --verify --deep --strict "$app"
+for item in "$temp/out/Payload/Runner.app"/Frameworks/*.{framework,dylib} "$temp/out/Payload/Runner.app"; do
+  [[ -e "$item" ]] || continue
+  signature=$(codesign -dvv "$item" 2>&1)
+  if ! grep -q "^TeamIdentifier=$team$" <<< "$signature" || ! grep -q '^Authority=Apple Distribution' <<< "$signature"; then
+    echo "Not signed for distribution: $(basename "$item")" >&2; echo "$signature" >&2; exit 1
+  fi
+done
 [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist") == com.solstudio.solDisplay ]]
 [[ $(/usr/libexec/PlistBuddy -c 'Print :GADApplicationIdentifier' "$app/Info.plist") == "$ADMOB_IOS_APP_ID" ]]
 [[ -f "$app/GoogleService-Info.plist" ]]
