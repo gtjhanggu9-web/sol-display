@@ -242,7 +242,25 @@ void main() {
 
     List<Object?> kinds(FakeConnection c) => [for (final e in c.sent) e['k']];
 
-    testWidgets('tap clicks at the touched place', (t) async {
+    testWidgets('home shows a PC as soon as it is saved behind it', (t) async {
+    const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final saved = <String, String>{};
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final args = call.arguments as Map<Object?, Object?>;
+      if (call.method == 'write') saved[args['key']! as String] = args['value']! as String;
+      return call.method == 'read' ? saved[args['key']] : null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, (_) async => null));
+    final store = PcStore();
+    await show(t, HomeScreen(settings: TestSettings(), store: store), sizes['phone']!, Brightness.light);
+    expect(find.byKey(const Key('connect')), findsNothing);
+    await store.save(pc('Office', 1));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('connect')), findsOneWidget);
+  });
+
+  testWidgets('tap clicks at the touched place', (t) async {
       final (c, _) = await live(t, PointerMode.touch);
       await t.tapAt(const Offset(240, 135));
       expect(kinds(c), ['move', 'down', 'up']);

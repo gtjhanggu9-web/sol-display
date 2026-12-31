@@ -25,7 +25,7 @@ internal static class Note9LiveHost
         public Point LastClick;
         private readonly Button targetBtn;
         private readonly Label infoLabel;
-        private readonly System.Windows.Forms.Timer anim;
+        private readonly Panel mover;
 
         public TestBoard(Rectangle bounds, Action<string> log)
         {
@@ -76,13 +76,18 @@ internal static class Note9LiveHost
             };
             Controls.Add(targetBtn);
 
-            anim = new System.Windows.Forms.Timer { Interval = 33 };
-            anim.Tick += delegate
-            {
-                FrameTick++;
+            mover = new Panel { BackColor = Color.White, Bounds = new Rectangle(0, bounds.Height - 160, 120, 120) };
+            Controls.Add(mover);
+        }
+
+        /// <summary>Changes the picture; called faster than 60 Hz so the content never limits the measured frame rate.</summary>
+        public void Advance()
+        {
+            FrameTick++;
+            mover.Left = FrameTick * 8 % (Width - mover.Width);
+            if (FrameTick % 4 == 0)
                 infoLabel.Text = "FRAME #" + FrameTick + "   |   " + DateTime.Now.ToString("HH:mm:ss.fff") + "   |   CLICKS: " + ClickCount;
-            };
-            anim.Start();
+            Update();
         }
 
         protected override bool ShowWithoutActivation { get { return true; } }
@@ -129,7 +134,9 @@ internal static class Note9LiveHost
                     log("WINDOW_MOVED_TO_EXTENDED_DISPLAY");
                     var store = new DeviceStore(dir, null);
                     var id = PcIdentity.LoadOrCreate(dir);
-                    long totalFrames = 0;
+                    long totalFrames = 0, lastAcked = 0;
+                    Channel live = null;
+                    string dropFile = stopFile + ".drop";
                     using (var server = new SecureServer(id, store,
                         delegate(ApprovalRequest req)
                         {
@@ -139,12 +146,20 @@ internal static class Note9LiveHost
                         delegate(Channel ch, TrustedDevice dev)
                         {
                             log("SESSION_START device=" + dev.Name);
+                            live = ch;
                             var sw = Stopwatch.StartNew();
                             var session = new StreamSession(ch, d.DeviceName, 60, 12000000,
                                 delegate { return true; }, delegate { return true; });
+                            var rate = new System.Threading.Timer(delegate(object state)
+                            {
+                                long acked = session.FramesAcknowledged;
+                                log("RATE acked_fps=" + (acked - Interlocked.Exchange(ref lastAcked, acked)) / 5.0);
+                            }, null, 5000, 5000);
                             try { session.Run(); }
                             finally
                             {
+                                rate.Dispose();
+                                Interlocked.Exchange(ref lastAcked, 0);
                                 Interlocked.Add(ref totalFrames, session.FramesSent);
                                 double secs = Math.Max(0.1, sw.Elapsed.TotalSeconds);
                                 log(string.Format("SESSION_END frames={0} ack={1} duration={2:F1}s avg_fps={3:F1}",
@@ -157,8 +172,16 @@ internal static class Note9LiveHost
                         var clock = Stopwatch.StartNew();
                         while (clock.Elapsed.TotalSeconds < maxSeconds && !File.Exists(stopFile))
                         {
+                            if (live != null && File.Exists(dropFile))
+                            {
+                                File.Delete(dropFile);
+                                log("CONNECTION_DROPPED_BY_TEST");
+                                live.Dispose();
+                                live = null;
+                            }
+                            board.Advance();
                             Application.DoEvents();
-                            Thread.Sleep(15);
+                            Thread.Sleep(8);
                         }
                         log("HOST_STOPPING clicks=" + board.ClickCount + " total_frames=" + Interlocked.Read(ref totalFrames));
                     }

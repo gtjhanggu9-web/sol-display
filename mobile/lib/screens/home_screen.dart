@@ -36,7 +36,15 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    // Pairing replaces the screen it was opened from, so the PC is saved after that push already returned.
+    widget.store.addListener(_reload);
     _reload();
+  }
+
+  @override
+  void dispose() {
+    widget.store.removeListener(_reload);
+    super.dispose();
   }
 
   Future<void> _reload() async {

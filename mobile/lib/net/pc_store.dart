@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'pc_connection.dart';
 
 /// Keeps approved PCs and their tokens in Android Keystore / iOS Keychain storage.
-class PcStore {
+/// Notifies after every saved change, so lists on screen stay current.
+class PcStore extends ChangeNotifier {
   static const _storage = FlutterSecureStorage(
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
   );
@@ -39,6 +41,8 @@ class PcStore {
   Future<void> remove(SavedPc pc) async =>
       _write(await load()..removeWhere((p) => p.fingerprint == pc.fingerprint));
 
-  Future<void> _write(List<SavedPc> pcs) =>
-      _storage.write(key: _pcsKey, value: jsonEncode([for (final p in pcs) p.toJson()]));
+  Future<void> _write(List<SavedPc> pcs) async {
+    await _storage.write(key: _pcsKey, value: jsonEncode([for (final p in pcs) p.toJson()]));
+    notifyListeners();
+  }
 }
