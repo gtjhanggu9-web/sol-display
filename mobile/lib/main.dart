@@ -52,6 +52,7 @@ class SolDisplayApp extends StatefulWidget {
 
 class _SolDisplayAppState extends State<SolDisplayApp> with WidgetsBindingObserver {
   UpdateStatus? _forceUpdate;
+  bool _background = false;
 
   @override
   void initState() {
@@ -71,8 +72,11 @@ class _SolDisplayAppState extends State<SolDisplayApp> with WidgetsBindingObserv
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _background = true;
     if (state == AppLifecycleState.resumed) {
-      widget.ads?.showAppOpenIfAvailable();
+      // A permission question or the notification shade also ends in resumed: no ad over the QR scanner then.
+      if (_background) widget.ads?.showAppOpenIfAvailable();
+      _background = false;
       unawaited(widget.subs?.refreshSubscription());
     }
   }
