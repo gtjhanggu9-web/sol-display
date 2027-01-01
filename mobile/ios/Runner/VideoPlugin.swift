@@ -60,13 +60,11 @@ final class VideoPlugin: NSObject, FlutterTexture {
         }
 
         frames.setMessageHandler { [weak self] message, reply in
-            guard let self = self,
-                  let typed = message as? FlutterStandardTypedData,
-                  typed.data.count >= 18 else {
+            // The binary codec hands over and expects plain data; any other type crashes the engine.
+            guard let self = self, let packet = message as? Data, packet.count >= 18 else {
                 reply(Self.answer(0))
                 return
             }
-            let packet = typed.data
             self.queue.async {
                 let ok = self.decode(packet: packet)
                 DispatchQueue.main.async { reply(Self.answer(ok ? 1 : 0)) }
@@ -74,9 +72,7 @@ final class VideoPlugin: NSObject, FlutterTexture {
         }
     }
 
-    private static func answer(_ v: UInt8) -> FlutterStandardTypedData {
-        FlutterStandardTypedData(bytes: Data([v]))
-    }
+    private static func answer(_ v: UInt8) -> Data { Data([v]) }
 
     private func start(result: @escaping FlutterResult) {
         DispatchQueue.main.async {
@@ -282,6 +278,7 @@ final class VideoPlugin: NSObject, FlutterTexture {
         let attrs: [CFString: Any] = [
             kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_32BGRA,
             kCVPixelBufferIOSurfacePropertiesKey: [:] as CFDictionary,
+            kCVPixelBufferMetalCompatibilityKey: true,
         ]
         var created: VTDecompressionSession?
         let vtStatus = VTDecompressionSessionCreate(
