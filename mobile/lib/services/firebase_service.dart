@@ -117,7 +117,17 @@ class FirebaseService {
     final r = _remote;
     if (!_ready || r == null) return null;
     try {
-      await r.fetchAndActivate();
+      // Someone is waiting with a code in hand, so do not answer from hours-old settings.
+      final usual = r.settings;
+      await r.setConfigSettings(RemoteConfigSettings(
+        fetchTimeout: usual.fetchTimeout,
+        minimumFetchInterval: const Duration(minutes: 1),
+      ));
+      try {
+        await r.fetchAndActivate();
+      } finally {
+        await r.setConfigSettings(usual);
+      }
       return promoConfig();
     } catch (_) {
       return promoConfig();
