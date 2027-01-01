@@ -111,7 +111,8 @@ namespace SolDisplay.Net
             int[] al = Align[ver - 1];
             foreach (int r in al)
                 foreach (int c in al)
-                    if (!fn[r, c]) DrawAlign(mod, fn, r, c);
+                    // Only the three finder corners have no alignment pattern; the ones on the timing lines are needed.
+                    if (!((r == 6 && (c == 6 || c == size - 7)) || (r == size - 7 && c == 6))) DrawAlign(mod, fn, r, c);
 
             // Reserve format info & dark module; version info for v >= 7.
             for (int i = 0; i < 9; i++) { fn[8, i] = true; fn[i, 8] = true; }

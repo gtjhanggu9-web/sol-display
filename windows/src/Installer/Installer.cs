@@ -16,13 +16,13 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Sol Display Setup")]
 [assembly: AssemblyProduct("Sol Display")]
 [assembly: AssemblyCompany("Sol Studio")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
 
 namespace SolDisplay.Installer
 {
     internal sealed class SetupWindow : Window
     {
-        private const string VersionStr = "1.0.1";
+        private const string VersionStr = "1.0.2";
         private const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\SolDisplay";
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private readonly string installDir;

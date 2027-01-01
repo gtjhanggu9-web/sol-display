@@ -25,6 +25,8 @@ namespace SolDisplay.Engine
     {
         private const int WaitTimeout = unchecked((int)0x887A0027);
         private const int NotFound = unchecked((int)0x887A0002);
+        private const int AlreadyDuplicated = unchecked((int)0x80070057);
+        private const int NoDuplicationLeft = unchecked((int)0x887A0022);
 
         private static readonly Guid IidFactory1 = new Guid("770aae78-f26f-4dba-a829-253c83d1b387");
         private static readonly Guid IidOutput1 = new Guid("00cddea8-939b-4b83-a340-a685226666cc");
@@ -187,7 +189,10 @@ namespace SolDisplay.Engine
                     IntPtr output1 = Com.Query(output, IidOutput1, "IDXGIOutput1");
                     try
                     {
-                        Com.Check(Com.Fn<DuplicateFn>(output1, 22)(output1, device, out duplication), "DuplicateOutput");
+                        int hr = Com.Fn<DuplicateFn>(output1, 22)(output1, device, out duplication);
+                        // Windows duplicates a display only once per process, so a second device watching it uses GDI.
+                        if (hr == AlreadyDuplicated || hr == NoDuplicationLeft) gdi = new GdiCapture(Output);
+                        else Com.Check(hr, "DuplicateOutput");
                     }
                     finally { Com.Release(ref output1); }
                     return true;

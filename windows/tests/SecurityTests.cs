@@ -89,6 +89,9 @@ internal static class SecurityTests
         Func<DateTimeOffset> now = delegate { return clock; };
         try
         {
+            // Version 7+ codes also need alignment patterns on the timing lines, or scanners cannot read them.
+            var qr = QrCode.Encode(new string('a', 134));
+            Check("QR alignment patterns complete", qr.GetLength(0) == 49 && qr[24, 4] && qr[24, 6] && !qr[24, 5] && !qr[23, 6] && qr[4, 24] && qr[6, 24] && !qr[5, 24] && !qr[6, 23]);
             var cert = PcIdentity.LoadOrCreate(dir);
             var again = PcIdentity.LoadOrCreate(dir);
             Check("PC identity is stable across restarts", cert.Thumbprint == again.Thumbprint);

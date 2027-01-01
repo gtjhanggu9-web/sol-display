@@ -83,6 +83,20 @@ internal static class ExtendStreamTest
                 w.Location = new Point(d.Left + 100, d.Top + 100);
                 Check("test window moved from physical desktop to the extended display",
                     Screen.FromHandle(w.Handle).DeviceName == display);
+                using (var one = new ScreenCapture(display))
+                using (var two = new ScreenCapture(display))
+                {
+                    var buffer = new byte[one.Width * one.Height * 3 / 2];
+                    bool a = false, b = false;
+                    for (int i = 0; i < 100 && !(a && b); i++)
+                    {
+                        w.BackColor = (i & 1) == 0 ? Color.SteelBlue : Color.Orange;
+                        w.Refresh();
+                        a |= one.TryCapture(buffer, 20);
+                        b |= two.TryCapture(buffer, 20);
+                    }
+                    Check("two devices can watch the same display", a && b && two.UsesFallback);
+                }
                 var store = new DeviceStore(dir, null);
                 string token = store.Trust("t", "Test", "test", false);
                 using (var server = new SecureServer(PcIdentity.LoadOrCreate(dir), store, delegate { return null; },

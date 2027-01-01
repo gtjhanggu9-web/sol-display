@@ -26,7 +26,7 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyTitle("Sol Display")]
 [assembly: AssemblyProduct("Sol Display")]
 [assembly: AssemblyCompany("Sol Studio")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
 
 namespace SolDisplay.App
 {
