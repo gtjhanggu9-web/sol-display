@@ -4,6 +4,16 @@
 
 이전 기록은 아래에 그대로 있다. 서로 다르면 이 절이 맞다.
 
+### 0. 최신 상태 (2027-01-01 10시) — 아래와 다르면 이 절이 맞음
+
+- 앱 코드의 마지막 커밋은 `fbbb7b3`. 좁은 화면의 긴 글자 줄바꿈(`8f5a96e`), 프로모션 코드 여러 개 인식(`9bf8af4`), 코드 입력 때 최신 설정 읽기(`778904d`), 적용 안내 문구(`fbbb7b3`). 테스트 41개 통과, 2개 건너뜀. GitHub iOS CI는 `8f5a96e`에서 통과.
+- **Android AAB 1.0.0 (1)**: SHA-256 `2197CBBC8D0FD98097F56BB85269B7F7159E7DCAF62363AEF4794BC3B3FF19FC`. Play 내부 테스트에 출시했고(테스터 미지정) 프로덕션 초안에도 넣음. 이전 빌드는 모두 대체됨.
+- 노트9(무선 adb 터널): 이 빌드로 독립 확장 모니터 1920x1080, 터치, 재연결 통과. 평균 약 24fps. 심사용 코드 적용과 해제도 확인.
+- **Play: 20개 언어 등록정보, 앱 콘텐츠, 구독 3종(20개 언어, 활성), 국가(중국 본토 제외)까지 끝났고 사전 검사도 통과. 심사는 아직 제출하지 않음.** 게시 개요의 "검토를 위해 변경사항 31개 제출"만 남음. 관리형 게시 꺼짐.
+- 심사용 코드는 Play 로그인 세부정보에 넣음. 원문은 `%USERPROFILE%\.soldisplay-keys\play_review_code.dpapi`에만 있음. Remote Config는 해시만 가짐(쉼표로 여러 개 가능).
+- AdMob 유럽 동의 메시지를 Android와 iOS 앱에 게시함. "동의하지 않음" 버튼 포함.
+- 남은 것: 직접 Wi-Fi, 자동 검색, QR 스캔, 여러 기기 시험(Windows 프로그램 설치 때 사용자의 관리자 허용 필요) → Play 제출. 암호화 신고에 대한 사용자 답 → `RELEASE=1` 빌드 → iPhone XS 확인 → App Store 제출. App Store 국가에서 중국 본토 제외도 남음(App Store Connect 세션 만료, 재로그인 필요).
+
 ### 1. 작업 폴더
 - 실제 경로: `C:\Users\user\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\scratch-workspaces\ddcebc45-c09c-4a9c-8e4e-954c1c1b108a\3b6dd86b-308f-4789-bdcc-2e649b612afa\scratch-2026-12-30-71f875`
 - `S:`는 이 폴더의 별칭이다. 재부팅 등으로 사라지면 PowerShell에서 다시 만든다.
