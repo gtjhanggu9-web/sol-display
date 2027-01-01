@@ -12,7 +12,7 @@
 - **Play: 20개 언어 등록정보, 앱 콘텐츠, 구독 3종(20개 언어, 활성), 국가(중국 본토 제외)까지 끝났고 사전 검사도 통과. 심사는 아직 제출하지 않음.** 게시 개요의 "검토를 위해 변경사항 31개 제출"만 남음. 관리형 게시 꺼짐.
 - 심사용 코드는 Play 로그인 세부정보에 넣음. 원문은 `%USERPROFILE%\.soldisplay-keys\play_review_code.dpapi`에만 있음. Remote Config는 해시만 가짐(쉼표로 여러 개 가능).
 - AdMob 유럽 동의 메시지를 Android와 iOS 앱에 게시함. "동의하지 않음" 버튼 포함.
-- 남은 것: 직접 Wi-Fi, 자동 검색, QR 스캔, 여러 기기 시험(Windows 프로그램 설치 때 사용자의 관리자 허용 필요) → Play 제출. 암호화 신고에 대한 사용자 답 → `RELEASE=1` 빌드 → iPhone XS 확인 → App Store 제출. App Store 국가에서 중국 본토 제외도 남음(App Store Connect 세션 만료, 재로그인 필요).
+- 남은 것: 직접 Wi-Fi, 자동 검색, QR 스캔, 여러 기기 시험(Windows 프로그램 설치 때 사용자의 관리자 허용 필요) → Play 제출. 암호화 신고에 대한 사용자 답 → `RELEASE=1` 빌드 → iPhone XS 확인 → App Store 제출. App Store 국가는 중국 본토를 뺀 174개로 저장함.
 
 ### 1. 작업 폴더
 - 실제 경로: `C:\Users\user\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\scratch-workspaces\ddcebc45-c09c-4a9c-8e4e-954c1c1b108a\3b6dd86b-308f-4789-bdcc-2e649b612afa\scratch-2026-12-30-71f875`
