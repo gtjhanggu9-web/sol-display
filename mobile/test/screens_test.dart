@@ -526,6 +526,22 @@ void main() {
     expect(subs.isPremium, isFalse);
     expect(subs.isAdFree, isFalse);
 
+    // Several codes can be valid at once, each listed by its own hash.
+    final second = SubscriptionService.derivePromoVerifier('second-test-code', salt, iterations: 1000);
+    final both = PromoRemoteConfig(
+      enabled: true,
+      salt: salt,
+      expectedHashHex: '$expected, $second',
+      iterations: 1000,
+      revokedBeforeUnix: 0,
+    );
+    expect(await subs.redeemPromoCode('wrong-code', overrideConfig: both), 'promo_invalid');
+    for (final code in ['synthetic-test-code', 'second-test-code']) {
+      expect(await subs.redeemPromoCode(code, overrideConfig: both), isNull);
+      expect(subs.isPremium, isTrue);
+      await subs.clearPromo();
+    }
+
     // iOS policy: custom remote promo unlock is disabled on iOS (Apple Subscriptions & Offer Codes only).
     final iosSubs = SubscriptionService(allowRemotePromo: false);
     expect(await iosSubs.redeemPromoCode('synthetic-test-code', overrideConfig: cfg), 'promo_disabled');

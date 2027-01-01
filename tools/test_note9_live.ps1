@@ -1,10 +1,9 @@
-# Verify the Galaxy Note9 against the installed Sol Display virtual driver.
+﻿# Verify the Galaxy Note9 against the installed Sol Display virtual driver.
 [CmdletBinding()]
-param([string]$Apk)
+param([string]$Apk, [string]$Serial = '2884c179883f7ece')
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$serial = '2884c179883f7ece'
 $package = 'com.solstudio.sol_display'
 $adb = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platform-tools\adb.exe'
 $lockPath = Join-Path $env:TEMP 'sol-device-lock-note9.lock'
@@ -23,7 +22,7 @@ function Call-Adb {
 
 function Read-Ui {
     Call-Adb shell uiautomator dump $dump | Out-Null
-    [xml]((Call-Adb shell cat $dump) -join '')
+    [xml](((Call-Adb shell cat $dump) -join '') -replace "$([char]0x2060)")
 }
 
 function Find-Ui($tree, [string[]]$labels) {
@@ -85,7 +84,7 @@ try {
     $ui = Read-Ui
     $welcome = Find-Ui $ui @('시작하기', 'Get started')
     if ($welcome) { Tap-Ui $welcome; $ui = Read-Ui }
-    $add = Find-Ui $ui @('PC 추가', 'Add a PC')
+    $add = Find-Ui $ui @('PC 추가', 'Add a PC', '다른 PC 추가', 'Add another PC')
     if (-not $add) {
         throw 'Sol Display home screen is unavailable. Unlock the device and dismiss any system dialogs.'
     }

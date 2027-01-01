@@ -234,10 +234,12 @@ class SubscriptionService extends ChangeNotifier {
     final cfg = overrideConfig ?? await firebase?.fetchPromoConfig();
     if (cfg == null) return 'promo_offline';
     if (!cfg.enabled) return 'promo_disabled';
-    if (cfg.salt.isEmpty || cfg.expectedHashHex.length != 64) return 'promo_disabled';
+    // More than one code may be valid at a time, separated by commas (for example one for store review).
+    final hashes = cfg.expectedHashHex.toLowerCase().split(',').map((h) => h.trim()).where((h) => h.length == 64).toList();
+    if (cfg.salt.isEmpty || hashes.isEmpty) return 'promo_disabled';
 
     final derived = derivePromoVerifier(normalized, cfg.salt, iterations: cfg.iterations);
-    if (!constantTimeHexEquals(derived, cfg.expectedHashHex.toLowerCase())) {
+    if (!hashes.any((h) => constantTimeHexEquals(derived, h))) {
       final fails = (int.tryParse(await _safeRead('promo_fails') ?? '') ?? 0) + 1;
       await _safeWrite('promo_fails', '$fails');
       if (fails >= _maxPromoFailures) {
