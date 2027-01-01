@@ -180,7 +180,7 @@ class Strings {
       'promo.hint': "프로모션 코드 입력",
       'promo.apply': "적용",
       'promo.clear': "프로모션 해제",
-      'promo.applied': "프로모션 코드가 적용되었습니다. 모든 프리미엄 기능이 해제되었습니다.",
+      'promo.applied': "프로모션 코드가 적용되었습니다. 모든 프리미엄 기능을 사용할 수 있습니다.",
       'promo.err.promo_invalid': "유효하지 않은 프로모션 코드입니다.",
       'promo.err.promo_disabled': "현재 프로모션 코드가 비활성화되어 있습니다.",
       'promo.err.promo_locked': "입력 시도가 너무 많습니다. 15분 후 다시 시도해 주세요.",
