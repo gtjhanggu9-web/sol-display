@@ -93,7 +93,7 @@ class SettingsScreen extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(s['sub.nav'], style: t.titleMedium),
-                      Text(subs!.isPremium ? s['sub.active'] : s['sub.teaser'], style: quiet),
+                      Text(subs!.isPremium ? s['sub.active'] : SubscriptionService.withSaving(s['sub.teaser'], subs!.yearlySaving), style: quiet),
                     ]),
                   ),
                   Icon(Icons.chevron_right, color: c.onSurfaceVariant),

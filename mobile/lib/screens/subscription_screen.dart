@@ -68,6 +68,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           final weeklyPrice = subs.productFor(SubscriptionService.weeklyProductId)?.price ?? '₩1,900';
           final monthlyPrice = subs.productFor(SubscriptionService.monthlyProductId)?.price ?? '₩3,900';
           final yearlyPrice = subs.productFor(SubscriptionService.yearlyProductId)?.price ?? '₩35,000';
+          final saving = subs.yearlySaving;
           final manageUrl = Platform.isIOS
               ? 'https://apps.apple.com/account/subscriptions'
               : 'https://play.google.com/store/account/subscriptions';
@@ -170,9 +171,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                     _PlanCard(
                       key: const Key('plan-yearly'),
                       title: s['sub.yearly'],
-                      subtitle: s['sub.yearly.save'],
+                      subtitle: saving == null ? null : SubscriptionService.withSaving(s['sub.yearly.save'], saving),
                       price: yearlyPrice,
-                      badge: s['sub.discount'],
+                      badge: saving == null ? null : SubscriptionService.withSaving(s['sub.discount'], saving),
                       highlighted: true,
                       busy: subs.isBusy,
                       onTap: () => subs.buy(SubscriptionService.yearlyProductId),

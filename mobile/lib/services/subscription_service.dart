@@ -90,6 +90,22 @@ class SubscriptionService extends ChangeNotifier {
     return null;
   }
 
+  /// What a year saves against twelve months, in percent, from the prices this store really charges.
+  /// Null while prices are unknown or when there is nothing worth naming.
+  int? get yearlySaving => savingOf(productFor(monthlyProductId), productFor(yearlyProductId));
+
+  @visibleForTesting
+  static int? savingOf(ProductDetails? month, ProductDetails? year) {
+    if (month == null || year == null || month.rawPrice <= 0 || month.currencyCode != year.currencyCode) return null;
+    final percent = ((1 - year.rawPrice / (month.rawPrice * 12)) * 100).floor();
+    return percent >= 5 ? percent : null;
+  }
+
+  /// Puts the real saving into a text written for 25%. Without one, the part in brackets goes.
+  static String withSaving(String text, int? percent) => percent == null
+      ? text.replaceFirst(RegExp(r'\s*[(（].*[)）]'), '')
+      : text.replaceFirst('25', '$percent');
+
   Future<void> init() async {
     await _ensureInstallSecret();
     await _loadCachedEntitlements();

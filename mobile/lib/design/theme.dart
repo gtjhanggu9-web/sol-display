@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Sol Display's colours: a deep lake, the sun that crosses it, and plain paper or night around them.
@@ -31,8 +32,10 @@ abstract final class Sol {
       outline: dark ? const Color(0xFF607880) : const Color(0xFF7B8F95),
       outlineVariant: dark ? const Color(0xFF22373E) : const Color(0xFFDCE5E6),
     );
+    // iOS cuts off the end of a line whose letters are pulled together.
+    final tight = defaultTargetPlatform != TargetPlatform.iOS;
     TextStyle s(double size, FontWeight w, double height, [double tracking = 0]) =>
-        TextStyle(fontSize: size, fontWeight: w, height: height, letterSpacing: tracking, color: ink);
+        TextStyle(fontSize: size, fontWeight: w, height: height, letterSpacing: tight ? tracking : 0, color: ink);
     return ThemeData(
       colorScheme: scheme,
       fontFamily: fontFamily,
